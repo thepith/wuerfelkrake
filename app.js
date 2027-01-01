@@ -35,9 +35,10 @@
     ${[['#f0695a', 18, 88, 5], ['#8b7be0', 258, 88, 3], ['#f2b03d', 32, 214, 4], ['#35b3cf', 244, 214, 6], ['#5cb85a', 106, 232, 2], ['#fbf7ee', 172, 232, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
   const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '⚓' };
   const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Anker' };
-  const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
+  const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
   const bo = (b, B) => list(B).filter(Boolean).map(x => {
     if (GLYPH[x]) return `<span class="bo" title="${BNAME[x]}">${GLYPH[x]}</span>`;
+    if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#0a2e36" title="${esc(bname(b, x))}">?</span>`;
     const [, id, v] = x.split(':'), c = id === '*' ? '#ffffff' : colorOf(b, areaOf(b, id));
     return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v || (id === '*' ? '★' : '+')}</span>`;
   }).join('');
@@ -205,7 +206,7 @@
       <h3>Joker und Boni</h3>${W.length ? `<p>In jedem Bereich einsetzbar: ${W.join(', ')}.</p>` : ''}
       <p>${bo(b, 'reroll')} Nachwürfeln: alle freien Würfel neu werfen.</p><p>${bo(b, 'extra')} Extrawürfel: am Ende des Zuges zusätzlich irgendeinen Würfel nutzen, jeden nur einmal.</p>
       ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Anker: zählt so viel wie dein schwächster Bereich.</p>` : ''}
-      <p>${bo(b, 'free:' + b.areas[0].id)} Farbfeld: ein Feld dort frei füllen. Steht eine Zahl darauf, gilt genau diese.</p>
+      <p>${bo(b, 'free:' + b.areas[0].id)} Farbfeld: ein Feld dort frei füllen. Steht eine Zahl darauf, gilt genau diese.${J.includes('|free:') ? ' Bei ? wählst du zwischen mehreren Bereichen.' : ''}</p>
       <button class="btn go" data-do="close">Alles klar</button>`);
   }
   function result() {

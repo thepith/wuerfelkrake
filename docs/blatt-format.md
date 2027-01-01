@@ -108,7 +108,7 @@ Es sind immer sechsseitige Würfel. Mehrere Joker sind erlaubt, gar keiner auch.
 }
 ```
 
-Fehlende Runden oder Spielerzahlen bedeuten „kein Geschenk“, überzählige Einträge werden ignoriert. Freie Felder aus Geschenken löst jede Person zu Beginn ihres eigenen Zuges ein.
+Fehlende Runden oder Spielerzahlen bedeuten „kein Geschenk“, überzählige Einträge werden ignoriert. Freie Felder aus Geschenken lösen alle sofort zu Beginn der Runde ein, reihum und vor dem ersten Wurf.
 
 ## 6. Boni
 
@@ -124,7 +124,9 @@ Ein Bonus ist ein Text. An jeder Stelle darf statt eines Bonus auch eine Liste s
 | `"free:BEREICH:ZAHL"` | sofort genau diese Zahl (1–12) in diesem Bereich eintragen |
 | `"free:*"` | sofort ein Feld in einem beliebigen Bereich füllen |
 | `"free:*:ZAHL"` | sofort genau diese Zahl in einem beliebigen Bereich eintragen |
+| `"free:A\|free:B:ZAHL"` | **Auswahl:** genau eine der genannten Möglichkeiten nutzen |
 
+- Eine Auswahl verbindet zwei oder mehr `free:`-Boni mit einem senkrechten Strich `|` ohne Leerzeichen. Andere Boni wie `reroll` gehen darin nicht. Unterschied zur Liste: Bei `["free:a", "free:b"]` bekommt man beides, bei `"free:a|free:b"` nur eins.
 - `BEREICH` ist die `id` eines Bereichs, nicht die des Würfels.
 - Für freie Felder gelten die Regeln des Bereichs weiter. Gibt es kein passendes Feld, verfällt der Bonus.
 - Löst ein freies Feld selbst einen Bonus aus, geht die Kette weiter.
@@ -337,6 +339,7 @@ Für ein Blatt, das du besitzt und für dich zum Üben eingeben möchtest:
 | jede Zahl muss höher sein, Neustart nach einer bestimmten Zahl | `row` mit `rule`, `strict`, `resetAfter` |
 | Bonus zählt wie der schwächste Bereich | `weakest` |
 | Bonus gibt eine feste Zahl vor | `free:BEREICH:ZAHL` |
+| man darf sich den Bereich aussuchen | Auswahl mit `\|` oder `free:*` |
 | vom Tablett passt nichts, anderen Würfel nehmen | `trayFallback` |
 
 **Festgelegt und nicht einstellbar** ist der Zugablauf: bis zu drei Würfe, kleinere Würfel aufs Tablett, danach wählen die anderen je einen Würfel. Allein wird nach dem eigenen Zug neu gewürfelt, und die drei kleinsten Würfel liegen auf dem Tablett.

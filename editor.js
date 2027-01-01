@@ -71,8 +71,9 @@ window.WKEditor = function (ctx) {
   function bonusSel(label, path) { // bis zu zwei Boni je Stelle
     const v = at(path), L = WK.list(v).filter(Boolean);
     const one = (k, lab) => {
-      const cur = L[k] || '', [f, id, n] = cur.split(':'), base = f === 'free' ? 'free:' + id : cur;
-      return `<label><span>${lab}</span><select id="f-${path}-${k}" data-p="${path}" data-k="bonus" data-n="${k}">${[['', '–'], ['reroll', '↻ Nachwürfeln'], ['extra', '+1 Extrawürfel'], ['treasure', '◆ Schatz'], ['weakest', '⚓ schwächster Bereich'], ['free:*', '★ freies Feld, egal wo'], ...B.areas.map(a => ['free:' + a.id, 'freies Feld: ' + a.name])].map(([a, t]) => opt(a, t, base)).join('')}</select>${f === 'free' ? `<select aria-label="Zahl" data-p="${path}" data-k="bonusnum" data-n="${k}" id="f-${path}-${k}n">${opt('', 'Zahl frei wählbar', n || '')}${Array.from({ length: 12 }, (_, i) => opt(i + 1, 'Zahl ' + (i + 1), n || '')).join('')}</select>` : ''}</label>`;
+      const cur = L[k] || '', many = cur.includes('|'), [f, id, n] = many ? [] : cur.split(':'), base = many ? 'choice' : f === 'free' ? 'free:' + id : cur;
+      const parts = Object.fromEntries(many ? cur.split('|').map(x => { const [, a, v] = x.split(':'); return [a, v || 'frei']; }) : []);
+      return `<label><span>${lab}</span><select id="f-${path}-${k}" data-p="${path}" data-k="bonus" data-n="${k}">${[['', '–'], ['reroll', '↻ Nachwürfeln'], ['extra', '+1 Extrawürfel'], ['treasure', '◆ Schatz'], ['weakest', '⚓ schwächster Bereich'], ['free:*', '★ freies Feld, egal wo'], ...B.areas.map(a => ['free:' + a.id, 'freies Feld: ' + a.name]), ...(B.areas.length > 1 ? [['choice', '? Auswahl aus mehreren Bereichen']] : [])].map(([a, t]) => opt(a, t, base)).join('')}</select>${f === 'free' ? `<select aria-label="Zahl" data-p="${path}" data-k="bonusnum" data-n="${k}" id="f-${path}-${k}n">${opt('', 'Zahl frei wählbar', n || '')}${Array.from({ length: 12 }, (_, i) => opt(i + 1, 'Zahl ' + (i + 1), n || '')).join('')}</select>` : ''}</label>` + (many ? `<fieldset><legend>Zur Auswahl</legend>${[...B.areas.map(a => [a.id, a.name]), ...(parts['*'] ? [['*', 'Alle Bereiche']] : [])].map(([a, t]) => `<label><span>${esc(t)}</span><select data-p="${path}" data-k="choice" data-n="${k}" data-area="${a}" id="f-${path}-${k}-${a}">${[['', 'nein'], ['frei', 'ja, Zahl frei wählbar'], ...Array.from({ length: 12 }, (_, i) => [i + 1, 'ja, Zahl ' + (i + 1)])].map(([v, x]) => opt(v, x, parts[a] || '')).join('')}</select></label>`).join('')}</fieldset>` : '');
     };
     return one(0, label) + (L.length ? one(1, 'und') : '');
   }
@@ -172,9 +173,14 @@ window.WKEditor = function (ctx) {
     else if (k === 'type') { const i = +p.split('.')[1]; B.areas[i] = newArea(s, B.areas[i]); }
     else if (k === 'sum') { if (s) a.sum = s.split(','); else delete a.sum; }
     else if (k === 'cy' || k === 'cx') { const i = t.dataset.a, c = cellSel[i] || [0, 0]; c[k === 'cy' ? 0 : 1] = +s; cellSel[i] = c; }
-    else if (k === 'bonus' || k === 'bonusnum') {
+    else if (k === 'bonus' || k === 'bonusnum' || k === 'choice') {
       const L = WK.list(at(p)).filter(Boolean);
-      if (k === 'bonus') L[+n] = s; else L[+n] = L[+n].split(':').slice(0, 2).join(':') + (s ? ':' + s : '');
+      if (k === 'choice') {
+        const C = (L[+n] || '').split('|').filter(x => x && x.split(':')[1] !== t.dataset.area);
+        if (s) C.push('free:' + t.dataset.area + (s === 'frei' ? '' : ':' + s));
+        const ord = x => B.areas.findIndex(y => y.id === x.split(':')[1]);
+        L[+n] = C.sort((x, y) => ord(x) - ord(y)).join('|');
+      } else if (k === 'bonus') L[+n] = s === 'choice' ? B.areas.slice(0, 2).map(x => 'free:' + x.id).join('|') : s; else L[+n] = L[+n].split(':').slice(0, 2).join(':') + (s ? ':' + s : '');
       const M = L.filter(Boolean); set(p, M.length > 1 ? M : M[0] || null);
     } else if (k === 'giftmode') { if (t.checked) { const G = B.gifts || []; B.gifts = { 1: copy(G), 2: copy(G), 3: copy(G), 4: copy(G) }; } else B.gifts = copy(B.gifts[1] || []); }
     keep();
@@ -203,7 +209,7 @@ window.WKEditor = function (ctx) {
     },
     addarea() { let n = B.areas.length + 1; while (B.areas.some(a => a.id === 'b' + n)) n++; const d = B.dice.find(x => !x.wild && !B.areas.some(a => a.die === x.id)) || B.dice[0]; B.areas.push(newArea('row', { id: 'b' + n, name: 'Bereich ' + n, die: d.id })); opened.add('area-b' + n); keep(); form(); },
     delarea(d) {
-      const id = B.areas[d.i].id, drop = x => { if (x === null || typeof x !== 'object') return typeof x === 'string' && (x === 'free:' + id || x.startsWith('free:' + id + ':')) ? null : x; for (const k in x) x[k] = drop(x[k]); return x; };
+      const id = B.areas[d.i].id, drop = x => { if (x === null || typeof x !== 'object') return typeof x === 'string' && x.startsWith('free:') ? x.split('|').filter(y => y.split(':')[1] !== id).join('|') || null : x; for (const k in x) x[k] = drop(x[k]); return x; };
       B.areas.splice(d.i, 1); drop(B); cellSel = {}; keep(); form();
     },
     move(i, j) { const A = B.areas; [A[i], A[j]] = [A[j], A[i]]; cellSel = {}; keep(); form(); }, up(d) { E.move(+d.i, d.i - 1); }, down(d) { E.move(+d.i, +d.i + 1); },

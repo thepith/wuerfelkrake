@@ -48,6 +48,22 @@ t('Geschenke je Spielerzahl und Runde', () => {
   const b = board({ type: 'row', length: 8, score: 'sum' }, { gifts: { 1: [['reroll', 'extra']], 2: ['free:a:6'] } });
   let p = W.newGame(0, b).players[0]; assert.deepEqual([p.r, p.x], [1, 1]); assert.deepEqual(W.newGame(1, b).pending, ['free:a:6']);
 });
+t('Auswahl zwischen freien Feldern', () => {
+  const r = { die: 'krebs', type: 'row', length: 4, score: 'sum' }, b = { ...board(r), areas: ['a', 'b', 'c'].map(id => ({ id, name: id, ...r })) };
+  const g = game(b, [1, 1, 1, 4, 1, 1]); g.pending = ['free:a|free:c:5']; const L = W.legal(g).map(a => a.s.c + a.s.v);
+  assert.deepEqual(L, ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'c5']); g.pending = ['free:a|free:*']; assert.equal(W.legal(g).length, 18);
+  for (const x of ['free:a|reroll', 'free:a|', 'free:a|free:zz', '|']) { b.gifts = [x]; assert(W.check(b).length, x); }
+});
+t('Geschenke werden von allen vor dem ersten Wurf eingelöst', () => {
+  const b = board({ type: 'row', length: 12, score: 'sum' }, { gifts: [null, 'free:a:6'] }), g = W.newGame(2, b), seen = [];
+  while (g.round < 1) W.apply(g, W.legal(g)[0]);
+  while (g.phase === 'gift') { seen.push(g.cur); W.apply(g, W.decide(g, 5)); }
+  assert.deepEqual(seen, [0, 1, 2]); assert.deepEqual([g.cur, g.phase], [0, 'roll']);
+});
+t('Spielstand der zweiten Version mit offenem Geschenk', () => {
+  const g = W.newGame(1); while (g.round < 3) W.apply(g, W.decide(g, 3)); while (g.phase === 'gift') W.apply(g, W.legal(g)[0]);
+  delete g.giftQ; delete g.free; g.gifts = [[], ['free:*']]; while (g.cur === 0 || !g.pending.length) W.apply(g, W.decide(g, 3)); assert.equal(g.pending[0], 'free:*'); while (g.phase !== 'over') W.apply(g, W.decide(g, 3));
+});
 t('Partie der ersten Version lässt sich weiterspielen', () => {
   const V1 = require('vm').runInNewContext(fs.readFileSync(__dirname + '/stand-v1.json', 'utf8'));
   const g = W.migrate(JSON.parse(JSON.stringify(V1.g))); g.players.forEach((p, i) => assert.equal(W.score(g.board, p).total, V1.totals[i]));

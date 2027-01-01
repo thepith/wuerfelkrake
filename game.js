@@ -56,10 +56,12 @@
     const bonus = (x, p) => list(x).forEach(s => {
       if (s === null) return;
       if (SIMPLE.includes(s)) return;
-      const m = typeof s === 'string' && s.match(/^free:(\*|[a-z0-9_-]+)(?::(\d{1,2}))?$/);
-      if (!m) return err(p, `unbekannter Bonus ${JSON.stringify(s)}`);
-      if (m[1] !== '*' && !ids.includes(m[1])) err(p, `Bereich "${m[1]}" gibt es nicht`);
-      if (m[2] && !int(+m[2], 1, 12)) err(p, 'Zahl beim freien Feld muss 1 bis 12 sein');
+      for (const part of typeof s === 'string' ? s.split('|') : ['']) { // "a|b" = eins davon wählen
+        const m = part.match(/^free:(\*|[a-z0-9_-]+)(?::(\d{1,2}))?$/);
+        if (!m) return err(p, `unbekannter Bonus ${JSON.stringify(s)}`);
+        if (m[1] !== '*' && !ids.includes(m[1])) err(p, `Bereich "${m[1]}" gibt es nicht`);
+        if (m[2] && !int(+m[2], 1, 12)) err(p, 'Zahl beim freien Feld muss 1 bis 12 sein');
+      }
     });
     const nums = (x, p, len, lo, hi) => {
       if (!Array.isArray(x) || x.length !== len) return err(p, `Liste mit genau ${len} Einträgen nötig`);
@@ -179,8 +181,11 @@
     return out;
   }
   function freeSpots(b, sh, bonus) {
-    const [, id, v] = bonus.split(':');
-    return b.areas.filter(a => id === '*' || a.id === id).flatMap(a => spotsIn(a, sh[a.id], +v || 0));
+    const P = bonus.split('|'), out = [];
+    for (const part of P) { const [, id, v] = part.split(':'); for (const a of b.areas) if (id === '*' || a.id === id) out.push(...spotsIn(a, sh[a.id], +v || 0)); }
+    if (P.length < 2) return out;
+    const seen = new Set();
+    return out.filter(s => { const k = JSON.stringify(s); return !seen.has(k) && seen.add(k); });
   }
   function mark(b, sh, s) { // trägt ein, liefert Liste der Boni
     const a = areaOf(b, s.c), st = sh[s.c];
@@ -248,14 +253,24 @@
   function startRound(g) {
     const G = giftsFor(g.board, g.players.length, g.round), free = G.filter(x => !KEY[x]);
     g.players.forEach(p => G.forEach(x => { if (KEY[x]) p[KEY[x]]++; }));
-    g.gifts = g.players.map(() => free.slice());
-    g.active = 0;
+    g.gifts = null; g.active = 0; g.picks = 0; g.used = [];
+    g.dice.forEach(d => { d.v = 0; d.at = 'pool'; });
+    g.free = free; g.giftQ = free.length ? g.players.map((_, i) => i) : [];
+    nextGift(g);
+  }
+  function nextGift(g) { // freie Felder aus Geschenken sofort reihum einlösen, dann beginnt der erste Zug
+    while (g.giftQ.length) {
+      g.cur = g.giftQ.shift(); g.phase = 'gift'; g.pending = g.free.slice();
+      cleanPending(g);
+      if (g.pending.length) return;
+    }
     startTurn(g);
   }
   function startTurn(g) {
     g.cur = g.active; g.picks = 0; g.used = []; g.phase = 'roll';
     g.dice.forEach(d => { d.v = 0; d.at = 'pool'; });
-    if (g.gifts && g.gifts[g.cur]) { g.pending.push(...g.gifts[g.cur]); g.gifts[g.cur] = []; }
+    if (g.gifts && g.gifts[g.cur]) { // nur noch für Spielstände vor Version 3 der App
+      g.pending.push(...g.gifts[g.cur]); g.gifts[g.cur] = []; }
     cleanPending(g);
   }
   const roll = (g, rng) => g.dice.forEach(d => { if (d.at === 'pool') d.v = 1 + Math.floor(rng() * 6); });
@@ -297,7 +312,7 @@
       if (g.phase === 'pick') { g.picks++; g.step = 'picked'; } else g.step = g.phase === 'passive' ? 'passived' : 'done';
     }
     cleanPending(g);
-    if (!g.pending.length) advance(g, rng);
+    if (!g.pending.length) { if (g.phase === 'gift') nextGift(g); else advance(g, rng); }
   }
   function advance(g, rng) {
     const st = g.step; g.step = null;
@@ -431,14 +446,15 @@
   }
   function planOf(g) { // verbleibende Züge aus Sicht der Person am Zug: A = eigener Zug, P = Tablett, Liste = Geschenke
     const n = g.players.length, me = g.cur, plan = [], turns = from => { for (let a = from; a < n; a++) plan.push(a === me ? 'A' : 'P'); };
-    if (n === 1) { if (!g.inPassive) plan.push('P'); } else turns(g.active + 1);
+    if (g.phase === 'gift') { turns(0); if (n === 1) plan.push('P'); }
+    else if (n === 1) { if (!g.inPassive) plan.push('P'); } else turns(g.active + 1);
     for (let r = g.round + 1; r < g.rounds; r++) { plan.push(giftsFor(g.board, n, r)); turns(0); if (n === 1) plan.push('P'); }
     return plan;
   }
   function playout(g, a, plan, rng) {
     const b = g.board, o = g.players[g.cur], p = { sheet: cloneSheet(o.sheet), r: o.r, x: o.x, s: o.s, w: o.w };
     let dice = g.dice.map(d => ({ c: d.c, v: d.v, at: d.at })), picks = g.picks, used = g.used.slice(), last = !plan.length;
-    let mode = g.phase === 'roll' || g.phase === 'pick' ? 'active' : 'extra';
+    let mode = g.phase === 'roll' || g.phase === 'pick' ? 'active' : g.phase === 'gift' ? 'none' : 'extra';
     if (a.t === 'reroll') p.r--;
     else if (a.t === 'pass') { if (g.phase === 'pick') picks++; else if (g.phase === 'extra') mode = 'none'; }
     else {
