@@ -380,3 +380,5 @@ Jede `.json`-Datei direkt im Ordner [`blaetter/`](../blaetter) erscheint automat
 - **Ändern** geht über eine neue Fassung der Datei oder in der App über **Kopieren**.
 - `blaetter/index.json` erzeugt GitHub Pages selbst. Bitte nicht ändern.
 - Das Repo und die App sind öffentlich. Lege hier nur eigene Entwürfe ab, keine Blätter gekaufter Spiele.
+
+**Startblatt:** In `blaetter/startblatt.txt` steht, welches Blatt alle sehen, die noch keins ausgewählt haben. Trage dort nur den Dateinamen ohne `.json` ein, zum Beispiel `brandung`, oder `riff` für das eingebaute Blatt. Wer selbst ein Blatt ausgewählt hat, behält es. Gibt es die Datei nicht oder ist sie fehlerhaft, gilt „Riff“.

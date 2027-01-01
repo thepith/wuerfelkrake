@@ -20,12 +20,13 @@
     const get = async f => { const r = await fetch('blaetter/' + encodeURIComponent(f), { cache: 'no-cache' }); if (!r.ok) throw Error(r.status); return r.text(); };
     let names;
     try { names = JSON.parse(await get('index.json')); if (!Array.isArray(names)) return; } catch (e) { return; }
-    const old = load(REPO, {}), out = {}, used = new Set(), bad = [];
+    const old = load(REPO, {}), out = {}, used = new Set(), bad = [], idOf = {};
+    const start = await get('startblatt.txt').then(t => t.trim().toLowerCase().replace(/\.json$/, ''), () => null);
     const files = await Promise.all(names.filter(n => typeof n === 'string').sort().map(async n => { try { return [n, await get(n)]; } catch (e) { return [n, null]; } }));
     for (const [n, text] of files) {
       let id = 'repo-' + n.replace(/\.json$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 30);
       for (let k = 2, base = id; used.has(id); k++) id = base + '-' + k;
-      used.add(id);
+      used.add(id); idOf[n.trim().toLowerCase().replace(/\.json$/, '')] = id;
       if (text === null) { if (old[id]) out[id] = old[id]; continue; }
       let b; try { b = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { bad.push([n, ['Kein gültiges JSON. ' + e.message]]); continue; }
       const E = check(b); if (E.length) { bad.push([n, E]); continue; }
@@ -33,9 +34,12 @@
     }
     broken.splice(0, broken.length, ...bad);
     save(REPO, out);
+    if (start !== null) save(START, idOf[start] || 'riff');
   }
   const boards = () => [RIFF, ...repo(), ...own()];
-  const chosen = () => boards().find(b => b.id === load(USE, 'riff')) || RIFF;
+  /* Reihenfolge: eigene Auswahl, Startblatt aus blaetter/startblatt.txt, Riff */
+  const START = 'wuerfelkrake-start';
+  const chosen = () => { const B = boards(), f = id => id && B.find(b => b.id === id); return f(load(USE, null)) || f(load(START, null)) || RIFF; };
   const store = b => { const o = load(SHEETS, {}); o[b.id] = b; return save(SHEETS, o); };
   /* ---------- Zeichnungen ---------- */
   const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -328,7 +332,11 @@
   });
   const ctx = { $, app, layer, esc, load, save, own, repo, broken, syncRepo, boards, chosen, store, sheet, open, close, home, bname, colorOf, KEYS: { SHEETS, USE }, DO };
   const Editor = window.WKEditor(ctx);
-  next();
-  syncRepo();
+  const refresh = () => { if (!g && layer.hidden && !app.querySelector('.ed')) home(); };
+  if (g || load(START, null) || boards().some(b => b.id === load(USE, null))) { next(); syncRepo().then(refresh); }
+  else { // erster Besuch: Startblatt laden, bevor etwas erscheint, höchstens 6 Sekunden
+    app.innerHTML = `<div class="home">${krakeBig}<p>Lädt …</p></div>`;
+    Promise.race([syncRepo(), new Promise(r => setTimeout(r, 6000))]).catch(() => {}).then(() => { next(); });
+  }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
