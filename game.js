@@ -229,10 +229,11 @@
   const KEY = { reroll: 'r', extra: 'x', treasure: 's', weakest: 'w' };
   const giftsFor = (b, n, round) => list((Array.isArray(b.gifts) ? b.gifts : (b.gifts || {})[n] || [])[round]).filter(Boolean);
 
-  function newGame(opponents, board) {
+  /* first: wer jede Runde beginnt (0 = Mensch); ältere Spielstände ohne first beginnen bei 0 */
+  function newGame(opponents, board, first) {
     const b = JSON.parse(JSON.stringify(board || RIFF)), names = ['Du', 'Koralla', 'Toni', 'Blubb'], n = opponents + 1;
     const g = {
-      v: 2, board: b, round: 0, rounds: b.rounds[n], active: 0, cur: 0, phase: 'roll', picks: 0, solo: n === 1,
+      v: 2, board: b, round: 0, rounds: b.rounds[n], first: (first || 0) % n, active: 0, cur: 0, phase: 'roll', picks: 0, solo: n === 1,
       players: names.slice(0, n).map((name, i) => ({ name, ai: i > 0, sheet: newSheet(b), r: 0, x: 0, s: 0, w: 0 })),
       dice: b.dice.map(d => ({ c: d.id, v: 0, at: 'pool' })), pending: [], used: [], queue: []
     };
@@ -253,9 +254,10 @@
   function startRound(g) {
     const G = giftsFor(g.board, g.players.length, g.round), free = G.filter(x => !KEY[x]);
     g.players.forEach(p => G.forEach(x => { if (KEY[x]) p[KEY[x]]++; }));
-    g.gifts = null; g.active = 0; g.picks = 0; g.used = [];
+    const n = g.players.length, first = g.first || 0;
+    g.gifts = null; g.active = first; g.picks = 0; g.used = [];
     g.dice.forEach(d => { d.v = 0; d.at = 'pool'; });
-    g.free = free; g.giftQ = free.length ? g.players.map((_, i) => i) : [];
+    g.free = free; g.giftQ = free.length ? g.players.map((_, i) => (first + i) % n) : [];
     nextGift(g);
   }
   function nextGift(g) { // freie Felder aus Geschenken sofort reihum einlösen, dann beginnt der erste Zug
@@ -333,7 +335,8 @@
     }
     if (g.queue.length) { g.cur = g.queue.shift(); g.used = []; g.phase = 'passive'; return; }
     g.inPassive = false;
-    if (++g.active < g.players.length) return startTurn(g);
+    const nx = (g.active + 1) % g.players.length;
+    if (nx !== (g.first || 0)) { g.active = nx; return startTurn(g); }
     if (++g.round < g.rounds) return startRound(g);
     g.phase = 'over';
   }
@@ -445,9 +448,9 @@
     if (best) simGain(b, p, mark(b, p.sheet, best.s));
   }
   function planOf(g) { // verbleibende Züge aus Sicht der Person am Zug: A = eigener Zug, P = Tablett, Liste = Geschenke
-    const n = g.players.length, me = g.cur, plan = [], turns = from => { for (let a = from; a < n; a++) plan.push(a === me ? 'A' : 'P'); };
+    const n = g.players.length, first = g.first || 0, me = g.cur, plan = [], turns = from => { for (let q = from; q < n; q++) plan.push((first + q) % n === me ? 'A' : 'P'); };
     if (g.phase === 'gift') { turns(0); if (n === 1) plan.push('P'); }
-    else if (n === 1) { if (!g.inPassive) plan.push('P'); } else turns(g.active + 1);
+    else if (n === 1) { if (!g.inPassive) plan.push('P'); } else turns((g.active - first + n) % n + 1);
     for (let r = g.round + 1; r < g.rounds; r++) { plan.push(giftsFor(g.board, n, r)); turns(0); if (n === 1) plan.push('P'); }
     return plan;
   }

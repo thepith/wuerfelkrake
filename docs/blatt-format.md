@@ -109,7 +109,7 @@ Es sind immer sechsseitige Würfel. Mehrere Joker sind erlaubt, gar keiner auch.
 }
 ```
 
-Fehlende Runden oder Spielerzahlen bedeuten „kein Geschenk“, überzählige Einträge werden ignoriert. Freie Felder aus Geschenken lösen alle sofort zu Beginn der Runde ein, reihum und vor dem ersten Wurf.
+Fehlende Runden oder Spielerzahlen bedeuten „kein Geschenk“, überzählige Einträge werden ignoriert. Freie Felder aus Geschenken lösen alle sofort zu Beginn der Runde ein, reihum und vor dem ersten Wurf. Wer beginnt, wird zu Beginn der Partie ausgelost und bleibt für alle Runden gleich.
 
 ## 6. Boni
 

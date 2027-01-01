@@ -84,16 +84,17 @@
     return `<button class="die ${cls || ''} ${can ? 'can' : ''} ${sel === k ? 'sel' : ''} ${act ? 'no' : ''} ${spin && d.at === 'pool' ? 'spin' : ''} ${aim === k ? 'aim' : ''}" data-die="${k}" aria-label="${esc(dieOf(g.board, d.c).name)} ${d.v || ''}" ${can ? '' : 'tabindex="-1"'}>${face(dieOf(g.board, d.c).color, d.v)}${g.inPassive && taken.turn === turnId() ? `<span class="tags">${taken.L.filter(t => t.k === k).map(t => `<i class="p${t.p}">${g.players[t.p].name[0]}</i>`).join('')}</span>` : ''}</button>`;
   }
   const turnId = () => g.round + '-' + g.active;
-  const prevTurn = () => (g.active ? g.round + '-' + (g.active - 1) : (g.round - 1) + '-' + (g.players.length - 1));
+  const prevTurn = () => (g.active === (g.first || 0) ? g.round - 1 : g.round) + '-' + (g.active + g.players.length - 1) % g.players.length;
+  const opening = () => g.players.length > 1 && !g.round && !g.picks && g.phase === 'roll' && g.active === (g.first || 0);
   const recap = () => taken.L.length && taken.turn === prevTurn() ? '<br>' + taken.L.map(t => `<span class="rec"><i class="p${t.p}">${g.players[t.p].name}</i>${face(t.h, t.v)}</span>`).join('') : '';
   function say() {
     if (g.phase === 'over') return 'Partie beendet';
     const p = g.players[g.cur];
-    if (p.ai) return note || `${p.name} überlegt …`;
+    if (p.ai) return opening() ? `Ausgelost: ${p.name} beginnt.` : note || `${p.name} überlegt …`;
     if (g.pending.length) return 'Bonus: ' + esc(bname(g.board, g.pending[0])) + '. Tippe auf ein leuchtendes Feld.';
     if (sel !== null) return 'Tippe auf ein leuchtendes Feld.';
     const L = legal(g), none = !L.some(a => a.t === 'die');
-    if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : 'Du bist dran.' + recap();
+    if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : opening() ? 'Ausgelost: Du beginnst.' : 'Du bist dran.' + recap();
     if (g.phase === 'pick') return none ? 'Kein Würfel passt.' : 'Wähle einen Würfel. Kleinere wandern aufs Tablett.';
     if (g.phase === 'passive') return none ? 'Vom Tablett passt nichts.' : L.some(a => a.t === 'die' && g.dice[a.k].at !== 'tray') ? 'Vom Tablett passt nichts. Nimm einen anderen Würfel.' : 'Nimm einen Würfel vom Tablett.';
     return 'Extrawürfel einsetzen? Wähle irgendeinen Würfel.';
@@ -285,7 +286,7 @@
       if (d && g.phase !== 'pick') { aim = a.k; draw(); timer = setTimeout(go, 1100); } else go();
       function after() { if (human() && a.s) { view = fresh.p; draw(); timer = setTimeout(() => { view = g.cur; note = ''; next(); }, 900); return; }
       next(); }
-    }, g.phase === 'roll' ? 600 : g.phase === 'passive' ? 300 : g.phase === 'extra' ? 500 : 950);
+    }, opening() ? 1600 : g.phase === 'roll' ? 600 : g.phase === 'passive' ? 300 : g.phase === 'extra' ? 500 : 950);
   }
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   /* ---------- Zugtipp ---------- */
@@ -343,7 +344,7 @@
   function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
 
   const DO = {
-    start() { close(); clearTimeout(timer); g = newGame(opp, chosen()); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
+    start() { close(); clearTimeout(timer); g = newGame(opp, chosen(), Math.floor(Math.random() * (opp + 1))); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
     why: explain,

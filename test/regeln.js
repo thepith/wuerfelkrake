@@ -77,6 +77,15 @@ t('Zugvergleich: gleiche Züge ohne Unterschied, Summen stimmen, Spielstand blei
       W.apply(g, L[Math.floor(Math.random() * L.length)]);
     } }
 });
+t('Beliebiger Startspieler: Reihenfolge, gleich viele Züge, Geschenke beim Startspieler zuerst', () => {
+  const b = board({ type: 'row', length: 12, score: 'sum' }, { gifts: ['free:a:6'] });
+  for (const opp of [0, 1, 2, 3]) for (let f = 0; f <= opp; f++) {
+    const n = opp + 1, g = W.newGame(opp, b, f), order = [...Array(n).keys()].map(i => (f + i) % n), gift = [], turns = [];
+    while (g.phase === 'gift') { gift.push(g.cur); W.apply(g, W.legal(g)[0]); }
+    while (g.phase !== 'over') { if (g.phase === 'roll' && !g.picks) turns.push(g.cur); W.apply(g, turns.length % 5 ? W.legal(g)[0] : W.decide(g, 2)); }
+    assert.deepEqual(gift, order); assert.deepEqual(turns, Array(b.rounds[n]).fill(order).flat());
+  }
+});
 t('Partie der ersten Version lässt sich weiterspielen', () => {
   const V1 = require('vm').runInNewContext(fs.readFileSync(__dirname + '/stand-v1.json', 'utf8'));
   const g = W.migrate(JSON.parse(JSON.stringify(V1.g))); g.players.forEach((p, i) => assert.equal(W.score(g.board, p).total, V1.totals[i]));
