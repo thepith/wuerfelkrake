@@ -1,20 +1,26 @@
 /* Würfelkrake – Oberfläche */
 (function () {
   'use strict';
-  const { COLORS, RIFF, newGame, legal, apply, decide, score } = WK;
-  const NAME = { koralle: 'Koralle', muschel: 'Muscheln', tang: 'Tang', krebs: 'Krebs', tinte: 'Tinte', perle: 'Perle', schatz: 'Schätze', total: 'Summe' };
-  const HEX = { koralle: '#f0695a', muschel: '#f2b03d', tang: '#5cb85a', krebs: '#35b3cf', tinte: '#8b7be0', perle: '#fbf7ee' };
-  const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner';
+  const { RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, score, areaOf } = WK;
+  const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
-  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ohne Speicher spielbar */ } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher spielbar */ } };
 
-  let g = load(KEY, null), opp = load(OPP, 1), sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
+  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
+  const own = () => { const o = load(SHEETS, {}); return Object.values(o).filter(b => !check(b).length); };
+  const boards = () => [RIFF, ...own()];
+  const chosen = () => boards().find(b => b.id === load(USE, 'riff')) || RIFF;
+  const store = b => { const o = load(SHEETS, {}); o[b.id] = b; return save(SHEETS, o); };
   /* ---------- Zeichnungen ---------- */
   const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  const face = (c, v) => `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="${HEX[c]}"/>` +
-    (v ? PIPS[v].map(p => `<circle cx="${12 + p % 3 * 12}" cy="${12 + Math.floor(p / 3) * 12}" r="4.4" fill="#0a2e36"/>`).join('') : '') + '</svg>';
+  const lum = h => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; };
+  const inkOn = h => (lum(h) > 0.42 ? '#0a2e36' : '#ffffff');
+  const face = (h, v) => `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="${h}"/>` +
+    (PIPS[v] ? PIPS[v].map(p => `<circle cx="${12 + p % 3 * 12}" cy="${12 + Math.floor(p / 3) * 12}" r="4.4" fill="${inkOn(h)}"/>`).join('') : v ? `<text x="24" y="32" text-anchor="middle" font-size="24" font-weight="700" fill="${inkOn(h)}">${v}</text>` : '') + '</svg>';
+  const dieOf = (b, c) => b.dice.find(d => d.id === c), colorOf = (b, ar) => dieOf(b, ar.die).color;
   const krakeSmall = `<svg viewBox="0 0 158 74" aria-hidden="true"><g fill="none" stroke="#d9709b" stroke-width="9" stroke-linecap="round">
     <path d="M66 50C50 74 30 66 20 48"/><path d="M79 56C79 66 79 66 79 68"/><path d="M92 50C108 74 128 66 138 48"/><path d="M60 46C46 56 48 70 40 70" opacity=".75"/><path d="M98 46C112 56 110 70 118 70" opacity=".75"/></g>
     <path d="M55 34C55 10 66 3 79 3s24 7 24 31c0 14-10 20-24 20s-24-6-24-20z" fill="#e887ae"/>
@@ -26,10 +32,15 @@
     <g fill="#f3a9c6"><circle cx="126" cy="60" r="7"/><circle cx="142" cy="44" r="5"/><circle cx="200" cy="70" r="6"/></g>
     <circle cx="138" cy="104" r="17" fill="#fff"/><circle cx="182" cy="104" r="17" fill="#fff"/><circle cx="141" cy="107" r="8.5" fill="#0a2e36"/><circle cx="179" cy="107" r="8.5" fill="#0a2e36"/>
     <path d="M144 140q16 14 32 0" fill="none" stroke="#0a2e36" stroke-width="5" stroke-linecap="round"/>
-    ${[['koralle', 18, 88, 5], ['tinte', 258, 88, 3], ['muschel', 32, 214, 4], ['krebs', 244, 214, 6], ['tang', 106, 232, 2], ['perle', 172, 232, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
-  const GLYPH = { r: '↻', x: '+1', s: '◆', frei: '★' };
-  const BNAME = { r: 'Nachwürfeln', x: 'Extrawürfel', s: 'Schatz' };
-  const bo = b => !b ? '' : GLYPH[b] ? `<span class="bo" title="${BNAME[b] || 'Freies Feld'}">${GLYPH[b]}</span>` : `<span class="bo col" style="--b:var(--${b})" title="Freies Feld ${NAME[b]}">+</span>`;
+    ${[['#f0695a', 18, 88, 5], ['#8b7be0', 258, 88, 3], ['#f2b03d', 32, 214, 4], ['#35b3cf', 244, 214, 6], ['#5cb85a', 106, 232, 2], ['#fbf7ee', 172, 232, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
+  const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '⚓' };
+  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Anker' };
+  const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
+  const bo = (b, B) => list(B).filter(Boolean).map(x => {
+    if (GLYPH[x]) return `<span class="bo" title="${BNAME[x]}">${GLYPH[x]}</span>`;
+    const [, id, v] = x.split(':'), c = id === '*' ? '#ffffff' : colorOf(b, areaOf(b, id));
+    return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v || (id === '*' ? '★' : '+')}</span>`;
+  }).join('');
 
   /* ---------- Ansicht ---------- */
   const human = () => g && g.phase !== 'over' && !g.players[g.cur].ai;
@@ -42,18 +53,18 @@
   function dieBtn(k, cls) {
     const d = g.dice[k], can = human() && !g.pending.length && legal(g).some(a => a.t === 'die' && a.k === k);
     const act = human() && d.v && !can && (g.phase === 'pick' ? d.at === 'pool' : g.phase === 'passive' && d.at === 'tray');
-    return `<button class="die ${cls || ''} ${can ? 'can' : ''} ${sel === k ? 'sel' : ''} ${act ? 'no' : ''} ${spin && d.at === 'pool' ? 'spin' : ''}" data-die="${k}" aria-label="${NAME[d.c]} ${d.v || ''}" ${can ? '' : 'tabindex="-1"'}>${face(d.c, d.v)}</button>`;
+    return `<button class="die ${cls || ''} ${can ? 'can' : ''} ${sel === k ? 'sel' : ''} ${act ? 'no' : ''} ${spin && d.at === 'pool' ? 'spin' : ''}" data-die="${k}" aria-label="${esc(dieOf(g.board, d.c).name)} ${d.v || ''}" ${can ? '' : 'tabindex="-1"'}>${face(dieOf(g.board, d.c).color, d.v)}</button>`;
   }
   function say() {
     if (g.phase === 'over') return 'Partie beendet';
     const p = g.players[g.cur];
     if (p.ai) return note || `${p.name} überlegt …`;
-    if (g.pending.length) return g.pending[0] === 'frei' ? 'Geschenk: Fülle ein beliebiges freies Feld.' : `Bonus: Fülle ein freies Feld bei ${NAME[g.pending[0]]}.`;
+    if (g.pending.length) return 'Bonus: ' + esc(bname(g.board, g.pending[0])) + '. Tippe auf ein leuchtendes Feld.';
     if (sel !== null) return 'Tippe auf ein leuchtendes Feld.';
     const L = legal(g), none = !L.some(a => a.t === 'die');
     if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : 'Du bist dran.';
     if (g.phase === 'pick') return none ? 'Kein Würfel passt.' : 'Wähle einen Würfel. Kleinere wandern aufs Tablett.';
-    if (g.phase === 'passive') return none ? 'Vom Tablett passt nichts.' : 'Nimm einen Würfel vom Tablett.';
+    if (g.phase === 'passive') return none ? 'Vom Tablett passt nichts.' : L.some(a => a.t === 'die' && g.dice[a.k].at !== 'tray') ? 'Vom Tablett passt nichts. Nimm einen anderen Würfel.' : 'Nimm einen Würfel vom Tablett.';
     return 'Extrawürfel einsetzen? Wähle irgendeinen Würfel.';
   }
   function acts() {
@@ -67,36 +78,74 @@
     if (L.some(a => a.t === 'pass')) h += `<button class="btn go" data-do="pass">${g.phase === 'extra' ? 'Fertig' : 'Weiter'}</button>`;
     return h;
   }
-  function sheet(p) {
-    const sh = p.sheet, o = score(p), H = hits();
-    const cell = (c, i, r, inner, cls) => {
+  const RULE = { up: 'höher', down: 'tiefer' };
+  function info(b, ar) { // Kurzregel in der Kopfzeile
+    const s = ar.sum ? ar.sum.map(d => esc(dieOf(b, d).name)).join(' + ') : '', eq = ar.strict ? '' : ' oder gleich';
+    let t = '';
+    if (ar.type === 'pyramid') t = ar.points.join(' · ');
+    else if (ar.type === 'collect') t = `je ${ar.need}×`;
+    else if (ar.type === 'pairs') t = 'Unterschied' + (ar.factor > 1 ? ` ×${ar.factor}` : '');
+    else if (ar.type === 'row') t = ar.rule === 'wave' ? `▲ höher${eq}, ▼ tiefer${eq}` : RULE[ar.rule] ? RULE[ar.rule] + eq + (ar.resetAfter ? `, nach ${ar.resetAfter} neu` : '') : ar.score === 'sum' ? (ar.doubleSame ? 'Summe, gleiche Zahl wie davor ×2' : 'Summe') : '';
+    else if (ar.countPoints) t = 'nach Anzahl';
+    return [s, t].filter(Boolean).join(', ');
+  }
+  /* Zeichnet ein Blatt; im Editor als Vorschau ohne markierte Felder */
+  function sheet(p, b, H) {
+    const o = score(b, p);
+    const cell = (c, i, r, inner, cls, st) => {
       const h = H.some(s => s.c === c && s.i === i && (r === undefined || s.r === r));
       const nu = fresh && fresh.p === view && fresh.s.c === c && fresh.s.i === i && (r === undefined || fresh.s.r === r);
-      return `<button class="cell ${cls || ''} ${h ? 'hit' : ''} ${nu ? 'new' : ''}" data-c="${c}" data-i="${i}" ${r === undefined ? '' : `data-r="${r}"`} ${h ? '' : 'tabindex="-1"'}>${inner}</button>`;
+      return `<button class="cell ${cls || ''} ${h ? 'hit' : ''} ${nu ? 'new' : ''}" data-c="${c}" data-i="${i}" ${r === undefined ? '' : `data-r="${r}"`} ${st ? `style="${st}"` : ''} ${h ? '' : 'tabindex="-1"'}>${inner}</button>`;
     };
-    const head = (c, t) => `<h2>${NAME[c]} <i>${t}</i> <b>${o[c]}</b></h2>`;
-    let kor = '';
-    for (let r = 2; r >= 0; r--) kor += '<div class="row">' + RIFF.koralle.rows[r].map((n, i) => {
-      const on = sh.koralle[r][i], open = !r || (sh.koralle[r - 1][i] && sh.koralle[r - 1][i + 1]);
-      return cell('koralle', i, r, n + (on ? '' : bo(RIFF.koralle.bonus[r][i])), on ? 'on x' : open ? '' : 'lock');
-    }).join('') + '</div>';
-    const shells = sh.muschel.map((n, i) => cell('muschel', i, undefined, (n ? '<span class="h l"></span>' : '') + (n > 1 ? '<span class="h r"></span>' : '') + `<span>${i + 1}</span>` + (n > 1 ? '<span>✓</span>' : bo(RIFF.muschel.bonus[i])), 'shell')).join('');
-    const tang = Array.from({ length: 10 }, (_, i) => cell('tang', i, undefined, sh.tang[i] || (i % 2 ? '▲' : i ? '▼' : ''), sh.tang[i] ? 'on' : i === sh.tang.length ? '' : 'lock')).join('');
-    let krebs = '', kb = '';
-    for (let q = 0; q < 5; q++) {
-      const a = sh.krebs[2 * q], b = sh.krebs[2 * q + 1];
-      krebs += '<div class="pair">' + [a, b].map((v, j) => cell('krebs', 2 * q + j, undefined, v || '', v ? 'on' : 2 * q + j === sh.krebs.length ? '' : 'lock')).join('') + '</div>';
-      kb += `<span>${b ? '= ' + 2 * Math.abs(a - b) : bo(RIFF.krebs.bonus[q])}</span>`;
-    }
-    const tinte = Array.from({ length: RIFF.tinte.len }, (_, i) => { const v = sh.tinte[i], dbl = v && i && sh.tinte[i - 1] === v; return cell('tinte', i, undefined, v ? v + (dbl ? '<small>×2</small>' : '') : '', v ? 'on' : i === sh.tinte.length ? '' : 'lock'); }).join('');
-    const under = (b, len, fn) => '<div class="under">' + Array.from({ length: len }, (_, i) => `<span>${fn(i)}</span>`).join('') + '</div>';
-    return `<section class="sheet" aria-label="Blatt von ${p.name}">
-      <div class="stock"><span>${bo('r')} ${p.r} Nachwürfeln</span><span>${bo('x')} ${p.x} Extrawürfel</span><span>${bo('s')} ${p.s} = ${o.schatz}</span></div>
-      <div class="area kor" style="--c:var(--koralle)">${head('koralle', '2 · 5 · 9')}${kor}</div>
-      <div class="area" style="--c:var(--muschel)">${head('muschel', 'je 2×')}<div class="shells">${shells}</div></div>
-      <div class="area wide" style="--c:var(--tang)">${head('tang', '▲ höher oder gleich, ▼ tiefer oder gleich')}<div class="row">${tang}</div>${under(0, 10, i => sh.tang[i] || !RIFF.tang.bonus[i] ? RIFF.tang.pts[i + 1] : bo(RIFF.tang.bonus[i]))}</div>
-      <div class="area wide" style="--c:var(--krebs)">${head('krebs', 'Unterschied zählt doppelt')}<div class="row">${krebs}</div><div class="under">${kb}</div></div>
-      <div class="area wide" style="--c:var(--tinte)">${head('tinte', 'Summe, gleiche Zahl wie davor ×2')}<div class="row">${tinte}</div>${under(0, RIFF.tinte.len, i => sh.tinte[i] ? '' : bo(RIFF.tinte.bonus[i]))}</div>
+    const draws = {
+      pyramid(ar, st) {
+        let h = '';
+        const w = ar.rows[0].length;
+        for (let r = ar.rows.length - 1; r >= 0; r--) h += '<div class="row">' + ar.rows[r].map((n, i) => {
+          const on = st[r][i], open = !r || (st[r - 1][i] && st[r - 1][i + 1]);
+          return cell(ar.id, i, r, n + (on ? '' : bo(b, ar.bonus && ar.bonus[r][i])), on ? 'on x' : open ? '' : 'lock', `flex:0 0 calc((100% - ${3 * (w - 1)}px)/${w})`);
+        }).join('') + '</div>';
+        return h;
+      },
+      collect(ar, st) {
+        return `<div class="shells" style="grid-template-columns:repeat(${ar.half ? Math.min(3, ar.numbers.length) : Math.min(6, ar.numbers.length)},1fr)">` + ar.numbers.map((v, i) => {
+          const q = Math.min(1, st[i] / ar.need) * 100;
+          return cell(ar.id, i, undefined, `<span>${v}</span>` + (q >= 100 ? '<span>✓</span>' : bo(b, ar.bonus && ar.bonus[i])), 'shell' + (q >= 100 ? ' on' : ''), q > 0 && q < 100 ? `background:linear-gradient(90deg,var(--c) ${q}%,transparent ${q}%),color-mix(in srgb,var(--c) 24%,white)` : '');
+        }).join('') + '</div>' + (ar.half ? '' : '');
+      },
+      pairs(ar, st) {
+        let h = '', k = '';
+        for (let q = 0; q < ar.length; q++) {
+          const x = st[2 * q], y = st[2 * q + 1];
+          h += '<div class="pair">' + [x, y].map((v, j) => cell(ar.id, 2 * q + j, undefined, v || '', v ? 'on' : 2 * q + j === st.length ? '' : 'lock')).join('') + '</div>';
+          k += `<span>${y ? '= ' + ar.factor * Math.abs(x - y) : bo(b, ar.bonus && ar.bonus[q])}</span>`;
+        }
+        return `<div class="row">${h}</div><div class="under">${k}</div>`;
+      },
+      row(ar, st) {
+        const I = Array.from({ length: ar.length }, (_, i) => i);
+        return '<div class="row">' + I.map(i => {
+          const v = st[i], f = ar.factor ? ar.factor[i] : 1, m = f * (v && i && ar.doubleSame && st[i - 1] === v ? 2 : 1);
+          const empty = [ar.rule === 'wave' && i ? (i % 2 ? '▲' : '▼') : '', ar.min && ar.min[i] > 1 ? '≥' + ar.min[i] : '', f > 1 ? '×' + f : ''].filter(Boolean).join(' ');
+          return cell(ar.id, i, undefined, v ? (ar.score === 'count' && !(ar.rule && ar.rule !== 'none') ? '✓' : v) + (m > 1 ? `<small>×${m}</small>` : '') : empty, v ? 'on' : i === st.length ? '' : 'lock');
+        }).join('') + '</div><div class="under">' + I.map(i => { const B = ar.bonus && list(ar.bonus[i]).some(Boolean); return `<span>${B && !st[i] ? bo(b, ar.bonus[i]) : ar.score === 'count' ? ar.points[i] : ''}</span>`; }).join('') + '</div>';
+      },
+      grid(ar, st) {
+        const w = ar.cells[0].length, R = ar.rows || [], C = ar.columns || [], D = ar.diagonals || [], side = R.some(Boolean);
+        const gain = l => (l ? (l.points ? `<em>${l.points}</em>` : '') + bo(b, l.bonus) : '');
+        const g1 = `grid-template-columns:repeat(${w},minmax(0,1fr))${side ? ' minmax(22px,auto)' : ''}`;
+        let h = `<div class="grid" style="${g1}">` + ar.cells.map((r, y) => r.map((n, x) => n === null ? '<span></span>' : cell(ar.id, x, y, n === 'x' ? '' : n + (ar.cellPoints && ar.cellPoints[y][x] ? `<small>${ar.cellPoints[y][x]}P</small>` : '') + (st[y][x] ? '' : bo(b, ar.cellBonus && ar.cellBonus[y][x])), st[y][x] ? 'on x' : '')).join('') + (side ? `<span class="gain">${gain(R[y])}</span>` : '')).join('');
+        if (C.some(Boolean)) h += ar.cells[0].map((_, x) => `<span class="gain">${gain(C[x])}</span>`).join('') + (side ? '<span></span>' : '');
+        h += '</div>';
+        const ex = [D[0] && '↘ ' + gain(D[0]), D[1] && '↗ ' + gain(D[1])].filter(Boolean);
+        if (ar.countPoints) { const n = st.flat().filter(Boolean).length - ar.cells.flat().filter(c => c === 'x').length; if (ar.countPoints[n] !== undefined) ex.push(`nächstes Kreuz: ${ar.countPoints[n]} P`); }
+        return h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
+      }
+    };
+    const T = b.treasure && JSON.stringify(b).includes('"treasure"', JSON.stringify(b).indexOf('"areas"')), K = JSON.stringify(b).includes('"weakest"');
+    return `<section class="sheet" aria-label="Blatt von ${esc(p.name || '')}">
+      <div class="stock"><span>${bo(b, 'reroll')} ${p.r}${T && K ? '' : ' Nachwürfeln'}</span><span>${bo(b, 'extra')} ${p.x}${T && K ? '' : ' Extrawürfel'}</span>${T ? `<span>${bo(b, 'treasure')} ${p.s} = ${o.treasure}</span>` : ''}${K ? `<span>${bo(b, 'weakest')} ${p.w} = ${o.weakest}</span>` : ''}</div>
+      ${b.areas.map(ar => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} t-${ar.type}" style="--c:${c};--i:${inkOn(c)}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
     </section>`;
   }
   function draw() {
@@ -105,44 +154,66 @@
     const pos = [[5, 26], [64, 44], [123, 26]];
     const tray = g.dice.map((d, k) => k).filter(k => g.dice[k].at === 'tray');
     const st = app.scrollTop;
-    app.innerHTML = `<header class="top">${g.players.map((p, i) => `<button class="who ${i === view ? 'view' : ''} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}"><span>${p.name}</span><b>${score(p).total}</b></button>`).join('')}
+    app.innerHTML = `<header class="top">${g.players.map((p, i) => `<button class="who ${i === view ? 'view' : ''} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}"><span>${p.name}</span><b>${score(g.board, p).total}</b></button>`).join('')}
       <div class="who"><span>Runde</span><b>${Math.min(g.round + 1, g.rounds)}/${g.rounds}</b></div><button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
       <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>Tablett</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
-      <div class="say" aria-live="polite">${say()}</div><div class="acts">${acts()}</div>${sheet(g.players[view])}`;
+      <div class="say" aria-live="polite">${say()}</div>${hint ? `<div class="hint">${hint}</div>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits())}`;
     app.scrollTop = st; spin = false; fresh = null;
   }
   function home() {
-    const best = load(BEST, {})['riff-' + opp];
+    const b = chosen(), best = load(BEST, {})[b.id + '-' + opp];
     app.innerHTML = `<div class="home">${krakeBig}<h1>Würfelkrake</h1><p>Wie viele Computergegner?</p>
       <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
+      <button class="btn pickb" data-do="sheets">Blatt: ${esc(b.name)} <span>ändern</span></button>
       <p>${best ? 'Dein Bestwert: ' + best : 'Noch kein Bestwert'}</p>
       <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><button class="btn" data-do="rules" style="flex:none">Regeln</button></div>`;
   }
   function open(html) { layer.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; layer.hidden = false; }
   const close = () => { layer.hidden = true; layer.innerHTML = ''; };
+  const P = (a) => a.join(', ');
+  function ruleText(b, ar) {
+    const B = [], S = ar.sum ? `Es zählt die Summe aus ${ar.sum.map(d => esc(dieOf(b, d).name)).join(' und ')}, egal wo die beiden Würfel liegen. ` : '';
+    if (ar.type === 'pyramid') return S + `Kreuze die Zahl an. Ein oberes Feld geht erst, wenn beide Felder darunter angekreuzt sind. Punkte je Feld von unten nach oben: ${P(ar.points)}.`;
+    if (ar.type === 'collect') return S + `Jede Zahl brauchst du ${ar.need}-mal. Für 1 bis ${ar.numbers.length} volle Zahlen gibt es ${P(ar.points)} Punkte.`;
+    if (ar.type === 'pairs') return S + `Zwei Zahlen bilden ein Paar. Der Unterschied zählt ${ar.factor}-fach.`;
+    if (ar.type === 'grid') {
+      B.push('Kreuze die passende Zahl an.');
+      if ((ar.rows || []).concat(ar.columns || [], ar.diagonals || []).some(Boolean)) B.push('Volle Linien bringen die Punkte und Boni am Rand.');
+      if (ar.countPoints) B.push(`Nach Anzahl der Kreuze gibt es ${P(ar.countPoints)} Punkte.`);
+      return S + B.join(' ');
+    }
+    const eq = ar.strict ? '' : ' oder gleich';
+    B.push('Trage von links nach rechts ein.');
+    if (ar.rule === 'up') B.push(`Jede Zahl muss höher${eq} sein als die davor.`);
+    if (ar.rule === 'down') B.push(`Jede Zahl muss tiefer${eq} sein als die davor.`);
+    if (ar.rule === 'wave') B.push(`Abwechselnd höher${eq} (▲) und tiefer${eq} (▼) als die Zahl davor.`);
+    if (ar.resetAfter && ar.rule !== 'none') B.push(`Nach einer ${ar.resetAfter} ist jede Zahl erlaubt.`);
+    if (ar.min) B.push('Die Zahl muss mindestens den Wert im Feld haben.');
+    B.push(ar.score === 'sum' ? 'Alle Zahlen werden addiert' + (ar.factor ? ', bei ×-Feldern vervielfacht.' : '.') : `Es zählt die Anzahl: ${P(ar.points)} Punkte.`);
+    if (ar.doubleSame) B.push('Steht dieselbe Zahl direkt davor, zählt sie doppelt.');
+    return S + B.join(' ');
+  }
   function rules() {
+    const b = g ? g.board : chosen(), W = b.dice.filter(d => d.wild).map(d => esc(d.name)), J = JSON.stringify(b);
     open(`<h2>Regeln</h2>
       <p>Bist du dran, würfelst du bis zu dreimal und wählst jedes Mal einen Würfel. Alle kleineren wandern aufs Tablett, mit dem Rest würfelst du weiter.</p>
-      <p>Danach nimmt jede andere Person einen Würfel vom Tablett. Mehrere dürfen denselben nehmen. Spielst du allein, wird nach deinem Zug neu gewürfelt, und du wählst aus den drei kleinsten.</p>
-      <p>Mit 0 oder 1 Gegner geht es über 6 Runden, sonst über 5. Zu Beginn der Runden 1 bis 5 gibt es ein Geschenk.</p>
-      <h3>Koralle</h3><p>Kreuze die gewürfelte Zahl an. Ein oberes Feld geht erst, wenn beide Felder darunter angekreuzt sind. Punkte je Feld: unten 2, Mitte 5, oben 9.</p>
-      <h3>Muscheln</h3><p>Jede Zahl brauchst du zweimal, dann ist die Muschel zu. 1 bis 6 Muscheln bringen ${RIFF.muschel.pts.slice(1).join(', ')} Punkte.</p>
-      <h3>Tang</h3><p>Trage von links nach rechts ein, abwechselnd höher oder gleich (▲) und tiefer oder gleich (▼). Es zählt die Zahl unter dem letzten vollen Feld: ${RIFF.tang.pts.slice(1).join(', ')}.</p>
-      <h3>Krebs</h3><p>Zwei Zahlen bilden ein Paar. Der Unterschied zählt doppelt.</p>
-      <h3>Tinte</h3><p>Alle Zahlen werden addiert. Steht dieselbe Zahl direkt davor, zählt sie doppelt.</p>
-      <h3>Perle und Boni</h3><p>Die weiße Perle gilt für jeden Bereich.</p>
-      <p>${bo('r')} Nachwürfeln: alle freien Würfel neu werfen.</p><p>${bo('x')} Extrawürfel: am Ende des Zuges zusätzlich irgendeinen Würfel nutzen, jeden nur einmal.</p>
-      <p>${bo('s')} Schatz: 2 Punkte für jeden Bereich mit mindestens 12 Punkten.</p><p>${bo('tang')} Farbfeld: ein Feld dort frei füllen, mit einer Zahl deiner Wahl.</p>
+      <p>Danach nimmt jede andere Person einen Würfel vom Tablett. Mehrere dürfen denselben nehmen. Spielst du allein, wird nach deinem Zug neu gewürfelt, und du wählst aus den drei kleinsten.${b.trayFallback ? ' Passt davon keiner, darfst du einen der anderen Würfel nehmen.' : ''}</p>
+      <p>Blatt „${esc(b.name)}“: ${[1, 2, 3, 4].map(n => b.rounds[n]).join('/')} Runden bei 1/2/3/4 Spielern.</p>
+      ${b.areas.map(ar => `<h3>${esc(ar.name)}</h3><p>${ruleText(b, ar)}</p>`).join('')}
+      <h3>Joker und Boni</h3>${W.length ? `<p>In jedem Bereich einsetzbar: ${W.join(', ')}.</p>` : ''}
+      <p>${bo(b, 'reroll')} Nachwürfeln: alle freien Würfel neu werfen.</p><p>${bo(b, 'extra')} Extrawürfel: am Ende des Zuges zusätzlich irgendeinen Würfel nutzen, jeden nur einmal.</p>
+      ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Anker: zählt so viel wie dein schwächster Bereich.</p>` : ''}
+      <p>${bo(b, 'free:' + b.areas[0].id)} Farbfeld: ein Feld dort frei füllen. Steht eine Zahl darauf, gilt genau diese.</p>
       <button class="btn go" data-do="close">Alles klar</button>`);
   }
   function result() {
-    const P = g.players.map(p => ({ p, o: score(p) })), top = Math.max(...P.map(x => x.o.total)), me = P[0].o.total;
+    const P = g.players.map(p => ({ p, o: score(g.board, p) })), top = Math.max(...P.map(x => x.o.total)), me = P[0].o.total;
     const tie = P.filter(x => x.o.total === top).length > 1;
     const title = g.solo ? `${me} Punkte` : me === top ? (tie ? 'Gleichstand an der Spitze' : 'Du gewinnst!') : `${P.find(x => x.o.total === top).p.name} gewinnt`;
     open(`<h2>${title}</h2>${g.record ? '<p>Neuer Bestwert!</p>' : ''}<table><tr><th></th>${P.map(x => `<th>${x.p.name}</th>`).join('')}</tr>
-      ${[...COLORS, 'schatz', 'total'].map(c => `<tr><td>${NAME[c]}</td>${P.map(x => `<td>${x.o[c]}</td>`).join('')}</tr>`).join('')}</table>
+      ${[...g.board.areas.map(a => [a.name, o => o.areas[a.id]]), ['Schätze', o => o.treasure], ['Anker', o => o.weakest], ['Summe', o => o.total]].filter(([n, f]) => !/Schätze|Anker/.test(n) || P.some(x => f(x.o))).map(([n, f]) => `<tr><td>${esc(n)}</td>${P.map(x => `<td>${f(x.o)}</td>`).join('')}</tr>`).join('')}</table>
       <button class="btn go" data-do="start">Noch eine Partie</button><button class="btn" data-do="close">Blätter ansehen</button><button class="btn" data-do="home">Startseite</button>`);
   }
 
@@ -154,7 +225,7 @@
     sel = null; spin = a.t === 'roll' || a.t === 'reroll' || (g.solo && g.phase === 'passive' && before !== 'passive');
     if (g.phase === 'over' && !g.done) {
       g.done = true;
-      const b = load(BEST, {}), k = 'riff-' + (g.players.length - 1), t = score(g.players[0]).total;
+      const b = load(BEST, {}), k = g.board.id + '-' + (g.players.length - 1), t = score(g.board, g.players[0]).total;
       if (!b[k] || t > b[k]) { g.record = !!b[k]; b[k] = t; save(BEST, b); }
     }
     save(KEY, g);
@@ -166,28 +237,39 @@
     if (g.phase === 'over') { timer = setTimeout(result, 700); return; }
     if (human()) return;
     timer = setTimeout(() => {
-      const a = decide(g), p = g.players[g.cur], d = a.t === 'die' ? g.dice[a.k] : null;
+      const a = decide(g, 60, 250), p = g.players[g.cur], d = a.t === 'die' ? g.dice[a.k] : null;
       note = a.t === 'roll' ? `${p.name} würfelt.` : a.t === 'reroll' ? `${p.name} würfelt nach.` : a.t === 'pass' ? `${p.name} ist fertig.` :
-        a.t === 'bonus' ? `${p.name} nutzt einen Bonus: ${NAME[a.s.c]} ${a.s.v}.` : `${p.name} nimmt ${NAME[d.c]} ${d.v}${d.c === 'perle' ? ' für ' + NAME[a.s.c] : ''}${g.phase === 'extra' ? ' als Extrawürfel' : ''}.`;
+        a.t === 'bonus' ? `${p.name} nutzt einen Bonus: ${esc(areaOf(g.board, a.s.c).name)} ${a.s.v}.` : `${p.name} nimmt ${esc(dieOf(g.board, d.c).name)} ${d.v}${dieOf(g.board, d.c).wild ? ' für ' + esc(areaOf(g.board, a.s.c).name) : ''}${g.phase === 'extra' ? ' als Extrawürfel' : ''}.`;
       view = g.cur;
       act(a); if (human() && a.s) { view = fresh.p; draw(); timer = setTimeout(() => { view = g.cur; note = ''; next(); }, 900); return; }
       next();
     }, g.phase === 'roll' ? 600 : 950);
   }
-  function choose(s) { act(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); next(); }
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  function tell(a) { // Zugtipp: Wahl mit der Empfehlung vergleichen
+    const R = analyse(g, 150, 450, a), me = R.find(c => same(c.a, a)), top = R[0];
+    const d = me ? top.value - me.value : 0, A = top.a;
+    if (same(A, a) || d < 1) return same(A, a) ? 'Tipp: Der Computer hätte genauso gespielt.' : 'Tipp: Gute Wahl, praktisch gleich stark wie die des Computers.';
+    const w = A.t === 'reroll' ? 'nachgewürfelt' : A.t === 'pass' ? 'den Extrawürfel aufgehoben' : (A.t === 'die' ? `${esc(dieOf(g.board, g.dice[A.k].c).name)} ${g.dice[A.k].v} genommen${dieOf(g.board, g.dice[A.k].c).wild ? ', für ' + esc(areaOf(g.board, A.s.c).name) : ''}` : `${esc(areaOf(g.board, A.s.c).name)} ${A.s.v} gefüllt`);
+    return `Tipp: Der Computer hätte ${w} (etwa ${Math.round(d)} ${Math.round(d) === 1 ? 'Punkt' : 'Punkte'} mehr).`;
+  }
+  function mine(a) { if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) hint = ''; act(a); next(); }
+  function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
 
   const DO = {
-    start() { close(); clearTimeout(timer); g = newGame(opp); view = 0; sel = null; note = ''; save(KEY, g); next(); },
+    start() { close(); clearTimeout(timer); g = newGame(opp, chosen()); view = 0; sel = null; hint = ''; note = ''; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; save(KEY, null); DO.home(); },
-    roll() { act({ t: 'roll' }); next(); }, reroll() { act({ t: 'reroll' }); next(); }, pass() { act({ t: 'pass' }); next(); },
-    menu() { open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
+    roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
+    tip() { tip = !tip; save(TIP, tip); if (!tip) hint = ''; draw(); DO.menu(); }, sheets() { Editor.list(); },
+    menu() { open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
     rules, close, result
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (e.target === layer) return close();
+    if (b && b.dataset.e) return Editor.click(b);
     if (!b || b.disabled) return;
     const D = b.dataset;
     if (D.do) return DO[D.do]();
@@ -205,11 +287,12 @@
       if (opts.length === 1) return choose(opts[0]);
       if (opts.length) {
         layer.opts = opts;
-        open(`<h2>Welche Zahl?</h2><div class="vals">${opts.map((s, i) => `<button class="die" data-val="${i}" aria-label="${s.v}">${face(s.c, s.v)}</button>`).join('')}</div><button class="btn" data-do="close">Zurück</button>`);
+        open(`<h2>Welche Zahl?</h2><div class="vals">${opts.map((s, i) => `<button class="die" data-val="${i}" aria-label="${s.v}">${face(colorOf(g.board, areaOf(g.board, s.c)), s.v)}</button>`).join('')}</div><button class="btn" data-do="close">Zurück</button>`);
       }
     }
   });
-  if (g && (g.v !== 1 || !g.players)) g = null;
+  const ctx = { $, app, layer, esc, load, save, own, boards, chosen, store, sheet, open, close, home, bname, colorOf, KEYS: { SHEETS, USE }, DO };
+  const Editor = window.WKEditor(ctx);
   next();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -1,7 +1,10 @@
 # wuerfelkrake
 Eigenständiges Würfelspiel mit Krake: allein oder gegen 1–3 Computergegner. Würfel wählen, Felder ankreuzen, Kombos auslösen. Offline spielbar als Web-App.
 
-- `game.js`: Regeln, Spielblatt „Riff“ und Computergegner
-- `app.js`, `style.css`: Oberfläche
+Eigene Spielblätter lassen sich in der App bauen und als JSON speichern und laden. Der Aufbau steht in [docs/blatt-format.md](docs/blatt-format.md), ein Beispiel in [beispiele/brandung.json](beispiele/brandung.json).
+
+- `game.js`: Regeln, Blattprüfung, Standardblatt „Riff“ und Computergegner
+- `app.js`, `style.css`: Spieloberfläche
+- `editor.js`: Blätter verwalten, bearbeiten, laden und speichern
 - `sw.js`: Offline-Betrieb, bei Änderungen `VERSION` erhöhen
-- `node test/sim.js 1500`: Testpartien und Balance
+- `node test/regeln.js`: prüft alle Mechaniken, `node test/sim.js 300 [Blatt.json]`: Testpartien

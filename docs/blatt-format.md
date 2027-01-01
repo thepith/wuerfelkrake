@@ -1,0 +1,362 @@
+# Blattformat der Würfelkrake (JSON)
+
+Ein Spielblatt ist eine JSON-Datei. Du kannst sie im Editor der App erstellen oder von Hand schreiben und in der App unter **Blatt ändern → JSON-Datei laden** öffnen. Ein vollständiges Beispiel liegt in [`beispiele/brandung.json`](../beispiele/brandung.json).
+
+Diese Seite beschreibt Version 1 des Formats.
+
+**Inhalt**
+
+1. [Kleinstes gültiges Blatt](#1-kleinstes-gültiges-blatt)
+2. [Grundlagen](#2-grundlagen)
+3. [Oberste Ebene](#3-oberste-ebene)
+4. [Würfel](#4-würfel-dice)
+5. [Runden und Geschenke](#5-runden-und-geschenke)
+6. [Boni](#6-boni)
+7. [Bereiche: gemeinsame Felder](#7-bereiche-gemeinsame-felder)
+8. [Art `grid`: Raster](#8-art-grid-raster)
+9. [Art `row`: Zahlenreihe](#9-art-row-zahlenreihe)
+10. [Art `collect`: Sammlung](#10-art-collect-sammlung)
+11. [Art `pyramid`: Pyramide](#11-art-pyramid-pyramide)
+12. [Art `pairs`: Paare](#12-art-pairs-paare)
+13. [Wertung am Ende](#13-wertung-am-ende)
+14. [Ein Blatt vom Papier übertragen](#14-ein-blatt-vom-papier-übertragen)
+15. [Fehlermeldungen](#15-fehlermeldungen)
+16. [Speicherort und Weitergabe](#16-speicherort-und-weitergabe)
+
+## 1. Kleinstes gültiges Blatt
+
+```json
+{
+  "format": "wuerfelkrake-blatt",
+  "version": 1,
+  "id": "mini",
+  "name": "Mini",
+  "dice": [
+    { "id": "rot",   "name": "Rot",   "color": "#e8745f" },
+    { "id": "gelb",  "name": "Gelb",  "color": "#e6bd57" },
+    { "id": "gruen", "name": "Grün",  "color": "#6fcfae" },
+    { "id": "blau",  "name": "Blau",  "color": "#4d9de0" },
+    { "id": "grau",  "name": "Grau",  "color": "#a9b4bd" },
+    { "id": "weiss", "name": "Weiß",  "color": "#ffffff", "wild": true }
+  ],
+  "rounds": { "1": 6, "2": 6, "3": 5, "4": 5 },
+  "areas": [
+    { "id": "summe", "name": "Summe", "die": "blau", "type": "row", "length": 8, "score": "sum" }
+  ]
+}
+```
+
+## 2. Grundlagen
+
+- **Kennungen (`id`)** bestehen aus Kleinbuchstaben `a`–`z`, Ziffern, `-` und `_`, beginnen mit Buchstabe oder Ziffer und sind höchstens 40 Zeichen lang. Umlaute sind nur in `name` erlaubt.
+- **Zahlen** sind ganze Zahlen ohne Anführungszeichen.
+- **`null`** bedeutet „nichts“: kein Bonus, keine Linie oder eine Lücke im Raster.
+- **Listen** mit einem Eintrag je Feld müssen genau so lang sein wie die Zahl der Felder. Felder ohne Bonus bekommen `null`.
+- **Gezählt** wird von links nach rechts und im Raster von oben nach unten. Nur bei der Pyramide steht die unterste Reihe zuerst.
+- JSON erlaubt keine Kommentare und kein Komma nach dem letzten Eintrag.
+
+## 3. Oberste Ebene
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `format` | ja | immer `"wuerfelkrake-blatt"` |
+| `version` | ja | immer `1` |
+| `id` | ja | Kennung des Blatts. Bestwerte werden darunter gespeichert. Ist sie schon vergeben, hängt die App beim Laden eine Nummer an. |
+| `name` | ja | angezeigter Name, höchstens 40 Zeichen |
+| `dice` | ja | genau 6 Würfel, siehe Abschnitt 4 |
+| `rounds` | ja | Rundenzahl je Spielerzahl, siehe Abschnitt 5 |
+| `gifts` | nein | Geschenke zum Rundenbeginn, siehe Abschnitt 5 |
+| `treasure` | nein | Wert der Schätze, siehe Abschnitt 6 |
+| `trayFallback` | nein | `true`: Passt kein Würfel vom Tablett, darf man einen der übrigen Würfel nehmen. Standard ist `false`. |
+| `areas` | ja | 1 bis 8 Bereiche, siehe ab Abschnitt 7 |
+
+## 4. Würfel (`dice`)
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `id` | ja | Kennung, auf die sich Bereiche beziehen |
+| `name` | ja | angezeigter Name |
+| `color` | ja | Farbe als `#rrggbb`. Bereiche übernehmen die Farbe ihres Würfels. |
+| `wild` | nein | `true`: Joker, darf in jedem Bereich eingesetzt werden |
+
+Es sind immer sechsseitige Würfel. Mehrere Joker sind erlaubt, gar keiner auch.
+
+## 5. Runden und Geschenke
+
+`rounds` nennt die Rundenzahl (1–12) für 1, 2, 3 und 4 Spieler. Der Mensch zählt mit, `"1"` ist also das Spiel allein.
+
+```json
+"rounds": { "1": 6, "2": 6, "3": 5, "4": 5 }
+```
+
+`gifts` verteilt zu Beginn jeder Runde Boni an alle. Der erste Eintrag gilt für Runde 1, der zweite für Runde 2 und so weiter.
+
+**Gleich für jede Spielerzahl:**
+
+```json
+"gifts": ["reroll", null, ["reroll", "extra"]]
+```
+
+**Je Spielerzahl verschieden:**
+
+```json
+"gifts": {
+  "1": ["reroll", "extra"],
+  "2": ["reroll", "extra"],
+  "3": [["reroll", "extra"]],
+  "4": [["reroll", "extra"]]
+}
+```
+
+Fehlende Runden oder Spielerzahlen bedeuten „kein Geschenk“, überzählige Einträge werden ignoriert. Freie Felder aus Geschenken löst jede Person zu Beginn ihres eigenen Zuges ein.
+
+## 6. Boni
+
+Ein Bonus ist ein Text. An jeder Stelle darf statt eines Bonus auch eine Liste stehen: `["extra", "free:blau"]`.
+
+| Bonus | Wirkung |
+|---|---|
+| `"reroll"` | ↻ einmal alle noch freien Würfel neu werfen |
+| `"extra"` | +1 am Ende des eigenen Zuges oder nach der Wahl vom Tablett einen beliebigen der sechs Würfel zusätzlich nutzen, jeden nur einmal |
+| `"treasure"` | ◆ Schatz, Wert siehe unten |
+| `"weakest"` | ⚓ zählt am Ende so viele Punkte wie der schwächste Bereich |
+| `"free:BEREICH"` | sofort ein Feld in diesem Bereich füllen, Zahl frei wählbar |
+| `"free:BEREICH:ZAHL"` | sofort genau diese Zahl (1–12) in diesem Bereich eintragen |
+| `"free:*"` | sofort ein Feld in einem beliebigen Bereich füllen |
+| `"free:*:ZAHL"` | sofort genau diese Zahl in einem beliebigen Bereich eintragen |
+
+- `BEREICH` ist die `id` eines Bereichs, nicht die des Würfels.
+- Für freie Felder gelten die Regeln des Bereichs weiter. Gibt es kein passendes Feld, verfällt der Bonus.
+- Löst ein freies Feld selbst einen Bonus aus, geht die Kette weiter.
+- Bei Reihen, die nur die Anzahl werten und keine Reihenfolge verlangen, ist die Zahl egal. Die App fragt dann nicht danach.
+
+`treasure` legt den Wert der Schätze fest. Jeder Schatz bringt `points` Punkte für jeden Bereich, der mindestens `min` Punkte hat. Ohne diese Angabe sind Schätze nichts wert.
+
+```json
+"treasure": { "points": 2, "min": 12 }
+```
+
+## 7. Bereiche: gemeinsame Felder
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `id` | ja | Kennung, auf die sich Boni beziehen |
+| `name` | ja | Überschrift |
+| `die` | ja | `id` des Würfels, der hier eingesetzt wird. Joker gehen immer. |
+| `type` | ja | `grid`, `row`, `collect`, `pyramid` oder `pairs` |
+| `half` | nein | `true`: halbe Breite, zwei solche Bereiche stehen nebeneinander |
+| `sum` | nein | zwei Würfel-`id`s: Statt der gewählten Zahl zählt ihre Summe |
+
+**Würfelsumme:** Mit `"sum": ["blau", "weiss"]` zählt immer Blau plus Weiß. Gewählt wird trotzdem nur ein Würfel, nämlich der aus `die` oder ein Joker. Der andere zählt mit seiner aktuellen Zahl, egal wo er liegt. Zahlen von 2 bis 12 sind möglich.
+
+Mehrere Bereiche dürfen denselben Würfel benutzen. Man wählt dann beim Eintragen.
+
+## 8. Art `grid`: Raster
+
+Felder mit festen Zahlen, die man in beliebiger Reihenfolge ankreuzt.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `cells` | ja | 1–8 gleich lange Reihen mit 1–8 Feldern |
+| `rows` | nein | je Reihe eine Linie oder `null` |
+| `columns` | nein | je Spalte eine Linie oder `null` |
+| `diagonals` | nein | genau zwei Einträge: von oben links ↘, von unten links ↗. Nur bei quadratischem Raster. |
+| `countPoints` | nein | Punkte nach Anzahl der Kreuze, ein Eintrag je Zahlenfeld |
+| `cellPoints` | nein | Punkte je Feld, gleiche Form wie `cells`, `0` für nichts |
+| `cellBonus` | nein | Bonus je Feld, gleiche Form wie `cells` |
+
+Werte in `cells`:
+
+- Zahl `1`–`12`: Diese Zahl ist nötig.
+- `"x"`: von Anfang an angekreuzt. Zählt für volle Linien, aber nicht für `countPoints` und `cellPoints`.
+- `null`: Lücke. Linien laufen darüber hinweg.
+
+Eine Linie ist `{ "points": ZAHL, "bonus": BONUS }`, beides ist freiwillig. Punkte und Bonus gibt es, sobald alle Felder der Linie angekreuzt sind. Alle Wertungen werden addiert.
+
+```json
+{
+  "id": "sterne", "name": "Seesterne", "die": "rot", "type": "grid", "half": true,
+  "cells": [
+    [2, 5, 1],
+    [6, "x", 3],
+    [4, 1, 5]
+  ],
+  "rows": [{ "points": 7 }, { "points": 7 }, { "points": 7, "bonus": "extra" }],
+  "columns": [{ "bonus": "reroll" }, null, { "bonus": "treasure" }],
+  "diagonals": [{ "points": 9 }, null]
+}
+```
+
+Raster mit Würfelsumme, Lücke und Punkten nach Anzahl (5 Zahlenfelder, also 5 Einträge):
+
+```json
+{
+  "id": "netz", "name": "Netz", "die": "blau", "sum": ["blau", "weiss"], "type": "grid",
+  "cells": [[null, 4, 7], [9, 6, 11]],
+  "countPoints": [1, 3, 6, 10, 15]
+}
+```
+
+## 9. Art `row`: Zahlenreihe
+
+Felder, die von links nach rechts gefüllt werden. Keins darf übersprungen werden.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `length` | ja | Anzahl der Felder, 1–12 |
+| `score` | ja | `"sum"`: Zahlen addieren, `"count"`: Punkte nach Anzahl der gefüllten Felder |
+| `points` | bei `count` | Gesamtpunkte bei 1, 2, 3 … gefüllten Feldern, `length` Einträge |
+| `rule` | nein | Vergleich mit der Zahl davor, siehe unten. Standard ist `"none"`. |
+| `strict` | nein | `true`: Gleiche Zahl ist verboten. Sonst ist sie erlaubt. |
+| `resetAfter` | nein | Nach dieser Zahl ist wieder jede Zahl erlaubt. |
+| `min` | nein | Mindestwert je Feld, `length` Einträge, `1` für keinen |
+| `factor` | nein | Multiplikator je Feld (1–9) bei `sum`, `length` Einträge |
+| `doubleSame` | nein | `true`: Bei `sum` zählt eine Zahl doppelt, wenn dieselbe direkt davor steht. |
+| `bonus` | nein | Bonus je Feld, `length` Einträge |
+
+| `rule` | Bedeutung |
+|---|---|
+| `"none"` | jede Zahl ist erlaubt |
+| `"up"` | höher als die Zahl davor |
+| `"down"` | tiefer als die Zahl davor |
+| `"wave"` | abwechselnd höher (2., 4., 6. … Feld) und tiefer (3., 5., 7. … Feld) |
+
+`points` nennt immer den Gesamtstand, nicht den Zuwachs: Bei `[1, 3, 6]` sind drei volle Felder 6 Punkte wert. Dasselbe gilt für `countPoints` und die Punkte der Sammlung.
+
+`min` wird mit dem Würfelwert verglichen, nicht mit dem vervielfachten Wert. Auch `rule` vergleicht die Würfelwerte.
+
+Mindestwerte, Punkte nach Anzahl:
+
+```json
+{
+  "id": "gischt", "name": "Gischt", "die": "gruen", "type": "row", "length": 5,
+  "min": [2, 4, 1, 3, 5], "score": "count", "points": [2, 5, 9, 14, 20],
+  "bonus": [null, null, "extra", null, "treasure"]
+}
+```
+
+Summe mit Multiplikatoren:
+
+```json
+{
+  "id": "kiesel", "name": "Kiesel", "die": "grau", "type": "row", "length": 5,
+  "factor": [1, 1, 2, 1, 3], "score": "sum"
+}
+```
+
+Immer höher, nach einer 5 von vorn:
+
+```json
+{
+  "id": "leiter", "name": "Leiter", "die": "gelb", "type": "row", "length": 6,
+  "rule": "up", "strict": true, "resetAfter": 5, "score": "sum"
+}
+```
+
+## 10. Art `collect`: Sammlung
+
+Jede Zahl muss mehrmals gewählt werden, bis sie voll ist.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `numbers` | ja | 1–12 Zahlen zwischen 1 und 12 |
+| `need` | ja | so oft ist jede Zahl nötig, 1–4 |
+| `points` | ja | Gesamtpunkte bei 1, 2, 3 … vollen Zahlen, ein Eintrag je Zahl |
+| `bonus` | nein | Bonus für jede volle Zahl, ein Eintrag je Zahl |
+
+```json
+{
+  "id": "burgen", "name": "Sandburgen", "die": "gelb", "type": "collect",
+  "numbers": [1, 2, 3, 4, 5, 6], "need": 2,
+  "points": [5, 11, 18, 26, 35, 45],
+  "bonus": ["reroll", null, "extra", null, "weakest", "treasure"]
+}
+```
+
+## 11. Art `pyramid`: Pyramide
+
+Ein Feld ist erst erreichbar, wenn die beiden Felder darunter angekreuzt sind.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `rows` | ja | 1–6 Reihen, **unterste zuerst**, jede ein Feld kürzer als die davor, höchstens 8 Felder |
+| `points` | ja | Punkte je Feld, ein Eintrag je Reihe |
+| `bonus` | nein | Bonus je Feld, gleiche Form wie `rows` |
+
+```json
+{
+  "id": "riff", "name": "Riff", "die": "rot", "type": "pyramid",
+  "rows": [[3, 6, 1, 4], [5, 2, 4], [1, 3]],
+  "points": [2, 5, 9],
+  "bonus": [[null, null, null, null], [null, "reroll", null], ["extra", "treasure"]]
+}
+```
+
+## 12. Art `pairs`: Paare
+
+Zahlen werden von links nach rechts eingetragen, je zwei bilden ein Paar. Es zählt der Unterschied.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `length` | ja | Anzahl der Paare, 1–6 |
+| `factor` | ja | Der Unterschied wird damit malgenommen, 1–9. |
+| `bonus` | nein | Bonus je volles Paar, `length` Einträge |
+
+```json
+{ "id": "krebs", "name": "Krebs", "die": "blau", "type": "pairs", "length": 4, "factor": 2 }
+```
+
+Ein Paar aus 6 und 1 bringt hier (6 − 1) × 2 = 10 Punkte. Ein halbes Paar zählt nicht.
+
+## 13. Wertung am Ende
+
+1. Punkte aller Bereiche addieren.
+2. Je Schatz `treasure.points` für jeden Bereich mit mindestens `treasure.min` Punkten.
+3. Je Anker (`weakest`) die Punkte des schwächsten Bereichs. Hat ein Bereich 0 Punkte, sind alle Anker wertlos.
+
+Übrige Nachwürfel- und Extrawürfel-Boni zählen nicht.
+
+## 14. Ein Blatt vom Papier übertragen
+
+Für ein Blatt, das du besitzt und für dich zum Üben eingeben möchtest:
+
+1. **Würfel** anlegen und Joker markieren.
+2. **Runden und Geschenke** aus der Anleitung eintragen.
+3. **Bereiche** zuerst ohne Boni anlegen. Diese Tabelle hilft bei der Wahl der Art.
+4. **Boni** ergänzen, sobald alle Bereiche existieren, denn erst dann lassen sie sich auswählen.
+5. **Vorschau** mit dem Papier vergleichen, als Datei speichern und eine Proberunde spielen.
+
+| Auf dem Papier | Im Blatt |
+|---|---|
+| Zahlen ankreuzen, volle Reihen oder Spalten bringen etwas | `grid` mit `rows`, `columns`, `diagonals` |
+| einzelne Felder sind schon angekreuzt | `"x"` in `cells` |
+| Punkte nach Anzahl der Kreuze | `grid` mit `countPoints` |
+| zwei Würfel zusammenzählen | `sum` |
+| Felder mit ≥ | `row` mit `min` |
+| Felder mit ×2 oder ×3 | `row` mit `factor` |
+| jede Zahl muss höher sein, Neustart nach einer bestimmten Zahl | `row` mit `rule`, `strict`, `resetAfter` |
+| Bonus zählt wie der schwächste Bereich | `weakest` |
+| Bonus gibt eine feste Zahl vor | `free:BEREICH:ZAHL` |
+| vom Tablett passt nichts, anderen Würfel nehmen | `trayFallback` |
+
+**Festgelegt und nicht einstellbar** ist der Zugablauf: bis zu drei Würfe, kleinere Würfel aufs Tablett, danach wählen die anderen je einen Würfel. Allein wird nach dem eigenen Zug neu gewürfelt, und die drei kleinsten Würfel liegen auf dem Tablett.
+
+## 15. Fehlermeldungen
+
+Beim Laden prüft die App die ganze Datei und nennt jede Fehlerstelle mit ihrem Pfad, höchstens 20 auf einmal. Gezählt wird dabei ab 0: `areas[2].points[4]` ist im dritten Bereich der fünfte Punktewert.
+
+| Meldung | Ursache |
+|---|---|
+| Das ist kein gültiges JSON | Komma, Klammer oder Anführungszeichen fehlt oder ist zu viel |
+| Liste mit genau N Einträgen nötig | Liste passt nicht zur Anzahl der Felder, oft fehlt ein `null` |
+| Bereich "…" gibt es nicht | Ein `free:`-Bonus nennt eine unbekannte `id`. |
+| Würfel "…" gibt es nicht | `die` oder `sum` nennt eine unbekannte `id`. |
+| unbekannter Bonus | Tippfehler, siehe Abschnitt 6 |
+
+Unbekannte zusätzliche Felder werden ignoriert. Tippfehler in freiwilligen Feldern, zum Beispiel `colums`, fallen deshalb nur in der Vorschau auf.
+
+## 16. Speicherort und Weitergabe
+
+- Geladene Blätter liegen nur im Browser auf deinem Gerät. Die App überträgt sie nirgendwohin. Sichere wichtige Blätter mit **Speichern als Datei**.
+- Eine laufende Partie behält das Blatt, mit dem sie begonnen wurde, auch wenn du es danach änderst oder löschst.
+- Blätter gekaufter Spiele sind meist urheberrechtlich geschützt. Behalte solche Dateien für dich und lade sie nicht in dieses öffentliche Repo hoch.

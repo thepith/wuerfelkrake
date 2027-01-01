@@ -1,0 +1,63 @@
+// node test/regeln.js: prüft jede Mechanik einzeln an kleinen Testblättern
+const W = require('../game.js'), assert = require('assert'), fs = require('fs');
+const board = (area, more) => { const b = { ...JSON.parse(JSON.stringify(W.RIFF)), id: 't', name: 'T', gifts: [], areas: [{ id: 'a', name: 'A', die: 'krebs', ...area }], ...more }; assert.deepStrictEqual(W.check(b), []); return b; };
+const game = (b, vals, phase = 'pick') => { const g = W.newGame(0, b); g.phase = phase; g.dice.forEach((d, k) => { d.v = vals[k]; }); return g; };
+const opts = (g, k) => W.legal(g).filter(a => a.t === 'die' && a.k === k).map(a => a.s);
+const put = (g, k) => { const a = W.legal(g).find(a => a.t === 'die' && a.k === k); assert(a, 'kein Feld'); W.apply(g, a, () => 0.5); };
+const val = (b, st, extra) => W.score(b, { sheet: { a: st }, s: 0, w: 0, ...extra });
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+
+t('Raster: Reihe, Spalte, Diagonale, vorab gekreuzt, Linienbonus', () => {
+  const b = board({ type: 'grid', cells: [['x', 2], [3, 4]], rows: [{ points: 5, bonus: 'extra' }, null], columns: [null, { points: 7 }], diagonals: [{ points: 11, bonus: ['reroll', 'weakest'] }, null] });
+  assert.equal(val(b, [[1, 1], [0, 0]]).total, 5); assert.equal(val(b, [[1, 0], [0, 1]]).total, 11); assert.equal(val(b, [[1, 1], [1, 1]]).total, 23);
+  const g = game(b, [1, 1, 1, 4, 1, 1]); put(g, 3); const p = g.players[0]; assert.deepEqual([p.r, p.w, p.x], [1, 1, 0]);
+});
+t('Raster mit Würfelsumme und Punkten nach Anzahl, Lücke', () => {
+  const b = board({ type: 'grid', sum: ['krebs', 'perle'], cells: [[null, 2, 3], [7, 8, 9]], countPoints: [1, 2, 4, 7, 11], rows: [{ bonus: 'reroll' }, null] });
+  const g = game(b, [1, 1, 1, 4, 1, 3]); assert.equal(opts(g, 3)[0].v, 7); assert.equal(opts(g, 5)[0].v, 7);
+  assert.equal(val(b, [[0, 1, 1], [1, 0, 0]]).total, 4);
+  g.dice[5].at = 'tray'; assert.equal(opts(g, 3)[0].v, 7); // egal, wo der zweite Würfel liegt
+});
+t('Mindestwerte je Feld, Punkte nach Anzahl', () => {
+  const b = board({ type: 'row', length: 3, min: [2, 5, 1], score: 'count', points: [1, 4, 9] });
+  const g = game(b, [1, 1, 1, 4, 1, 1]); assert.equal(opts(g, 3).length, 1); g.players[0].sheet.a = [4]; assert.equal(opts(g, 3).length, 0); assert.equal(val(b, [4, 5, 1]).total, 9);
+});
+t('Zahlenreihe mit Multiplikatoren', () => { const b = board({ type: 'row', length: 3, factor: [1, 2, 3], score: 'sum' }); assert.equal(val(b, [4, 5, 6]).total, 32); });
+t('Aufsteigend mit Neustart', () => {
+  const b = board({ type: 'row', length: 6, rule: 'up', strict: true, resetAfter: 6, score: 'sum' });
+  const ok = (st, v) => { const g = game(b, [1, 1, 1, v, 1, 1]); g.players[0].sheet.a = st; return opts(g, 3).length; };
+  assert.deepEqual([ok([], 1), ok([3], 3), ok([3], 4), ok([6], 1), ok([6], 6), ok([5], 2)], [1, 0, 1, 1, 1, 0]);
+});
+t('Freie Felder: fester Wert, freie Wahl, alle Bereiche', () => {
+  const b = board({ type: 'row', length: 4, score: 'sum' });
+  const g = game(b, [1, 1, 1, 4, 1, 1]);
+  for (const [x, k] of [['free:a:6', 1], ['free:a', 6], ['free:*', 6], ['free:*:3', 1]]) { g.pending = [x]; assert.equal(W.legal(g).length, k); }
+});
+t('Schwächster Bereich und Schätze', () => {
+  const r = { die: 'krebs', type: 'row', length: 4, score: 'sum' }, b = { ...board(r), areas: [{ id: 'a', name: 'A', ...r }, { id: 'b', name: 'B', ...r }] };
+  const s = W.score(b, { sheet: { a: [6, 6], b: [5] }, s: 1, w: 2 }); assert.deepEqual([s.weakest, s.treasure, s.total], [10, 2, 29]);
+});
+t('Ausweichen, wenn vom Tablett nichts passt', () => {
+  for (const f of [false, true]) { const g = game(board({ type: 'row', length: 4, score: 'sum' }, { trayFallback: f }), [1, 1, 1, 6, 1, 6], 'passive'); g.dice.forEach((d, k) => { d.at = k < 3 ? 'tray' : 'away'; }); assert.equal(opts(g, 3).length, f ? 1 : 0); }
+});
+t('Kleinere Würfel aufs Tablett, Extrawürfel nur je einmal', () => {
+  const g = game(board({ type: 'row', length: 8, score: 'sum' }), [1, 2, 5, 4, 4, 6]); put(g, 3); assert.deepEqual(g.dice.map(d => d.at), ['tray', 'tray', 'pool', 'arm', 'pool', 'pool']);
+  g.phase = 'extra'; g.players[0].x = 2; put(g, 3); assert.equal(opts(g, 3).length, 0); assert.equal(opts(g, 5).length, 1);
+});
+t('Geschenke je Spielerzahl und Runde', () => {
+  const b = board({ type: 'row', length: 8, score: 'sum' }, { gifts: { 1: [['reroll', 'extra']], 2: ['free:a:6'] } });
+  let p = W.newGame(0, b).players[0]; assert.deepEqual([p.r, p.x], [1, 1]); assert.deepEqual(W.newGame(1, b).pending, ['free:a:6']);
+});
+t('Partie der ersten Version lässt sich weiterspielen', () => {
+  const V1 = require('vm').runInNewContext(fs.readFileSync(__dirname + '/stand-v1.json', 'utf8'));
+  const g = W.migrate(JSON.parse(JSON.stringify(V1.g))); g.players.forEach((p, i) => assert.equal(W.score(g.board, p).total, V1.totals[i]));
+  while (g.phase !== 'over') W.apply(g, W.decide(g, 5));
+});
+t('Fehlerhafte Blätter werden gemeldet, nichts stürzt ab', () => {
+  const R = JSON.stringify(W.RIFF); let bad = 0;
+  for (const x of [null, 5, [], {}, { format: W.FORMAT }]) assert(W.check(x).length);
+  const walk = (o, path) => { for (const k in o) { for (const v of [undefined, null, -1, 'zzz', [], {}]) { const b = JSON.parse(R); let q = b; path.forEach(s => { q = q[s]; }); q[k] = v; const c = JSON.parse(JSON.stringify(b)); if (W.check(c).length) bad++; else { const g = W.newGame(0, c); for (let i = 0; i < 400 && g.phase !== 'over'; i++) { const L = W.legal(g); W.apply(g, L[i % L.length]); } assert.equal(g.phase, 'over'); } } if (o[k] && typeof o[k] === 'object') walk(o[k], path.concat(k)); } };
+  walk(JSON.parse(R), []); assert(bad > 300);
+});
+t('Beispielblätter sind gültig', () => fs.readdirSync(__dirname + '/../beispiele').forEach(f => assert.deepEqual(W.check(JSON.parse(fs.readFileSync(__dirname + '/../beispiele/' + f))), [])));
+console.log(n, 'Tests bestanden');
