@@ -1,0 +1,88 @@
+{
+  "format": "wuerfelkrake-blatt",
+  "version": 1,
+  "id": "blatt",
+  "name": "Clever",
+  "dice": [
+    {"id": "w1", "name": "Rot", "color": "#f0695a"},
+    {"id": "w2", "name": "Gelb", "color": "#f2b03d"},
+    {"id": "w3", "name": "Grün", "color": "#5cb85a"},
+    {"id": "w4", "name": "Türkis", "color": "#35b3cf"},
+    {"id": "w5", "name": "Lila", "color": "#8b7be0"},
+    {"id": "w6", "name": "Weiß", "color": "#fbf7ee", "wild": true}
+  ],
+  "rounds": {"1": 6, "2": 6, "3": 5, "4": 4},
+  "gifts": ["reroll", "extra", "reroll", "free:b1|free:b2|free:b3|free:b4:6|free:b5:6", null, null],
+  "treasure": {"points": 2, "min": 12},
+  "areas": [
+    {
+      "id": "b1",
+      "name": "Gelb",
+      "die": "w2",
+      "type": "grid",
+      "cells": [[3, 6, 5, "x"], [2, 1, "x", 5], [1, "x", 2, 4], ["x", 3, 4, 6]],
+      "rows": [{"bonus": "free:b2"}, {"bonus": "free:b4:4"}, {"bonus": "free:b3"}, {"bonus": "weakest"}],
+      "diagonals": [{"bonus": "extra"}, null],
+      "columns": [{"points": 10}, {"points": 14}, {"points": 16}, {"points": 20}]
+    },
+    {
+      "id": "b2",
+      "name": "Blau",
+      "die": "w4",
+      "type": "grid",
+      "cells": [[null, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]],
+      "rows": [{"bonus": "free:b4:5"}, {"bonus": "free:b1"}, {"bonus": "weakest"}],
+      "sum": ["w4", "w6"],
+      "columns": [{"bonus": "reroll"}, {"bonus": "free:b3"}, {"bonus": "free:b5:6"}, {"bonus": "extra"}],
+      "countPoints": [1, 2, 4, 7, 11, 16, 22, 29, 37, 46, 56]
+    },
+    {
+      "id": "b3",
+      "name": "Grün",
+      "die": "w3",
+      "type": "row",
+      "length": 11,
+      "rule": "none",
+      "score": "count",
+      "points": [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66],
+      "min": [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 6],
+      "bonus": [null, null, null, "extra", null, "free:b2", "weakest", null, "free:b5:6", "reroll", null]
+    },
+    {
+      "id": "b4",
+      "name": "Rot",
+      "die": "w1",
+      "type": "row",
+      "length": 11,
+      "rule": "none",
+      "score": "sum",
+      "factor": [1, 1, 1, 2, 1, 1, 2, 1, 2, 1, 3],
+      "bonus": [null, null, "reroll", null, "free:b1", "extra", null, "weakest", null, "free:b5:6", null]
+    },
+    {
+      "id": "b5",
+      "name": "Lila",
+      "die": "w5",
+      "type": "row",
+      "length": 11,
+      "rule": "up",
+      "score": "sum",
+      "strict": true,
+      "resetAfter": 6,
+      "bonus": [
+        null,
+        null,
+        "reroll",
+        "free:b2",
+        "extra",
+        "free:b1",
+        "weakest",
+        "reroll",
+        "free:b3",
+        "free:b4:6",
+        "extra"
+      ]
+    }
+  ],
+  "trayFallback": true
+}
