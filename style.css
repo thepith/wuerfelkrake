@@ -120,6 +120,12 @@ textarea{font:14px/1.4 ui-monospace,Menlo,monospace!important;font-size:16px!imp
 .p0{background:#ffffff}.p1{background:#ffb3a7}.p2{background:#9fe0ff}.p3{background:#d9f27e}
 .rec{display:inline-flex;align-items:center;gap:3px;margin:0 5px;vertical-align:middle}.rec i{padding:0 6px;font-size:12px;line-height:18px}.rec svg{width:20px;height:20px}.tray small b{font-size:13px}
 .src{font-style:normal;font-size:13px;margin-left:8px;padding:2px 8px;border-radius:9px;background:#0e5d6a}
+/* Zugtipp */
+button.hint{width:100%;border:0;cursor:pointer}button.hint:disabled{cursor:default}.hint u{font-weight:700;white-space:nowrap}
+.cell.m-pc{outline:3px dashed var(--sun);outline-offset:-1px;opacity:1;z-index:1}.cell.m-me{outline:3px solid #fff;outline-offset:-1px;opacity:1;z-index:1}.cell.m-me.m-pc{outline:3px solid var(--sun)}
+.mk{position:absolute!important;left:-4px;top:-8px;font-size:10px;line-height:14px;font-weight:800;padding:0 4px;border-radius:7px;background:var(--sun);color:#0a2e36;z-index:2}.mk.me{background:#fff}
+.moves{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:12px 0;align-items:center}.moves dt{font-weight:800;border-radius:9px;padding:2px 8px;text-align:center;color:#0a2e36}.moves .me{background:#fff}.moves .pc{background:var(--sun)}.moves dd{margin:0}
+.why{margin:0;padding-left:18px}.why li{margin:6px 0}.cmp th:first-child{width:38%}.cmp .up{color:#a5f0b0;font-weight:700}.cmp .down{color:#ffb9ae;font-weight:700}.box .sheet{margin-top:8px}.box .area h2{font-size:13px;margin:0 0 3px}
 @media(max-height:700px){#app{gap:4px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.who{min-height:36px;font-size:11px}.sea{padding:5px 8px 2px}.pool,.slot,.pool .die{height:42px}.pool .die,.slot{width:42px}.low{margin-top:0}
 .say{min-height:0;height:36px;font-size:14px;line-height:17px}.scale{line-height:13px;margin-bottom:1px;font-size:11px}.acts{min-height:40px}.btn{min-height:40px}.cell{height:27px}.shell{height:42px;gap:0}.hint{font-size:13px;padding:2px 8px;min-height:36px}.sheet{gap:4px}.area{padding:2px 6px 4px}.area h2{margin:0 0 1px;font-size:12px}.under{height:15px;margin-top:1px}.bo{width:15px;height:15px}.stock{font-size:13px;line-height:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

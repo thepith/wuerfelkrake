@@ -64,6 +64,19 @@ t('Spielstand der zweiten Version mit offenem Geschenk', () => {
   const g = W.newGame(1); while (g.round < 3) W.apply(g, W.decide(g, 3)); while (g.phase === 'gift') W.apply(g, W.legal(g)[0]);
   delete g.giftQ; delete g.free; g.gifts = [[], ['free:*']]; while (g.pending[0] !== 'free:*') W.apply(g, W.decide(g, 3)); assert.equal(g.pending[0], 'free:*'); while (g.phase !== 'over') W.apply(g, W.decide(g, 3));
 });
+t('Zugvergleich: gleiche Züge ohne Unterschied, Summen stimmen, Spielstand bleibt unverändert', () => {
+  for (const n of [0, 2]) { const g = W.newGame(n); let k = 0;
+    while (g.phase !== 'over') {
+      const L = W.legal(g), S = JSON.stringify(g);
+      if (L.length > 1 && k++ % 6 === 0) {
+        const c = W.compare(g, L[0], L[0], 5, 1e9); assert.equal(c.diff, 0);
+        const d = W.compare(g, L[0], L[L.length - 1], 20, 1e9), sum = x => Object.values(x.areas).reduce((p, q) => p + q, 0) + x.treasure + x.weakest;
+        for (const x of [d.a, d.b]) assert(Math.abs(sum(x) - x.total) < 1e-6); assert(Math.abs(d.b.total - d.a.total - d.diff) < 1e-6);
+        L.forEach(a => W.effect(g, a)); assert.equal(JSON.stringify(g), S);
+      }
+      W.apply(g, L[Math.floor(Math.random() * L.length)]);
+    } }
+});
 t('Partie der ersten Version lässt sich weiterspielen', () => {
   const V1 = require('vm').runInNewContext(fs.readFileSync(__dirname + '/stand-v1.json', 'utf8'));
   const g = W.migrate(JSON.parse(JSON.stringify(V1.g))); g.players.forEach((p, i) => assert.equal(W.score(g.board, p).total, V1.totals[i]));

@@ -1,7 +1,7 @@
 /* Würfelkrake – Oberfläche */
 (function () {
   'use strict';
-  const { RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, score, areaOf } = WK;
+  const { RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, effect, compare, score, areaOf } = WK;
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -9,7 +9,7 @@
 
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
-  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
+  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', why = null, sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
   let taken = { turn: '', L: [] }, aim = null; // wer hat welchen Würfel vom Tablett genommen; aim = Würfel, den ein Gegner gerade nimmt
   const own = () => { const o = load(SHEETS, {}); return Object.values(o).filter(b => !check(b).length); };
   /* Blätter aus dem Ordner blaetter/ des Repos; zuletzt geladener Stand bleibt offline verfügbar */
@@ -123,12 +123,14 @@
   /* Punkteleiste: n erreichte Schritte, der aktuelle Stand ist hervorgehoben */
   const scale = (P, n) => `<div class="scale">${P.map((v, i) => `<span class="${i === n - 1 ? 'now' : i < n ? 'past' : ''}">${v}</span>`).join('')}</div>`;
   /* Zeichnet ein Blatt; im Editor als Vorschau ohne markierte Felder */
-  function sheet(p, b, H) {
+  function sheet(p, b, H, marks) { // marks: [[Feld, Klasse, Text]] für den Zugtipp
     const o = score(b, p);
     const cell = (c, i, r, inner, cls, st) => {
       const h = H.some(s => s.c === c && s.i === i && (r === undefined || s.r === r));
       const nu = fresh && fresh.p === view && fresh.s.c === c && fresh.s.i === i && (r === undefined || fresh.s.r === r);
-      return `<button class="cell ${cls || ''} ${h ? 'hit' : ''} ${nu ? 'new' : ''}" data-c="${c}" data-i="${i}" ${r === undefined ? '' : `data-r="${r}"`} ${st ? `style="${st}"` : ''} ${h ? '' : 'tabindex="-1"'}>${inner}</button>`;
+      const K = (marks || []).filter(([s]) => s.c === c && s.i === i && (r === undefined || s.r === r));
+      if (K.length) inner += `<span class="mk ${K.length > 1 ? 'both' : K[0][1]}">${K.map(m => m[2]).join('+')}</span>`;
+      return `<button class="cell ${cls || ''} ${K.map(m => 'm-' + m[1]).join(' ')} ${h ? 'hit' : ''} ${nu ? 'new' : ''}" data-c="${c}" data-i="${i}" ${r === undefined ? '' : `data-r="${r}"`} ${st ? `style="${st}"` : ''} ${h ? '' : 'tabindex="-1"'}>${inner}</button>`;
     };
     const draws = {
       pyramid(ar, st) {
@@ -191,7 +193,7 @@
       <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
-      <div class="say" aria-live="polite">${say()}</div>${tip ? `<div class="hint ${hint ? '' : 'none'}">${hint}</div>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits())}`;
+      <div class="say" aria-live="polite">${say()}</div>${tip ? `<button class="hint ${hint ? '' : 'none'}" ${why ? 'data-do="why"' : 'disabled'}>${hint}</button>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits(), view === 0 && tip && why && why.A.s ? [[why.A.s, 'pc', 'PC']] : null)}`;
     app.scrollTop = st; spin = false; fresh = null;
   }
   function home() {
@@ -263,12 +265,13 @@
     save(KEY, g);
     if (human()) view = g.cur;
   }
+  const later = (f, ms) => { timer = setTimeout(() => (layer.querySelector('[data-why]') ? later(f, 300) : f()), ms); };
   function next() {
     clearTimeout(timer); draw();
     if (!g) return;
-    if (g.phase === 'over') { timer = setTimeout(result, 700); return; }
+    if (g.phase === 'over') { later(result, 700); return; }
     if (human()) return;
-    timer = setTimeout(() => {
+    later(() => {
       const a = decide(g, 60, 250), p = g.players[g.cur], d = a.t === 'die' ? g.dice[a.k] : null;
       note = a.t === 'roll' ? `${p.name} würfelt.` : a.t === 'reroll' ? `${p.name} würfelt nach.` : a.t === 'pass' ? `${p.name} ist fertig.` :
         a.t === 'bonus' ? `${p.name} nutzt einen Bonus: ${esc(areaOf(g.board, a.s.c).name)} ${a.s.v}.` : `${p.name} nimmt ${esc(dieOf(g.board, d.c).name)} ${d.v}${dieOf(g.board, d.c).wild ? ' für ' + esc(areaOf(g.board, a.s.c).name) : ''}${g.phase === 'extra' ? ' als Extrawürfel' : ''}.`;
@@ -285,22 +288,67 @@
     }, g.phase === 'roll' ? 600 : g.phase === 'passive' ? 300 : g.phase === 'extra' ? 500 : 950);
   }
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-  function tell(a) { // Zugtipp: Wahl mit der Empfehlung vergleichen
-    const R = analyse(g, 150, 450, a), me = R.find(c => same(c.a, a)), top = R[0];
-    const d = me ? top.value - me.value : 0, A = top.a;
-    if (same(A, a) || d < 1) return same(A, a) ? 'Tipp: Der Computer hätte genauso gespielt.' : 'Tipp: Gute Wahl, praktisch gleich stark wie die des Computers.';
-    const w = A.t === 'reroll' ? 'nachgewürfelt' : A.t === 'pass' ? 'den Extrawürfel aufgehoben' : (A.t === 'die' ? `${esc(dieOf(g.board, g.dice[A.k].c).name)} ${g.dice[A.k].v} genommen${dieOf(g.board, g.dice[A.k].c).wild ? ', für ' + esc(areaOf(g.board, A.s.c).name) : ''}` : `${esc(areaOf(g.board, A.s.c).name)} ${A.s.v} gefüllt`);
-    return `Tipp: Der Computer hätte ${w} (etwa ${Math.round(d)} ${Math.round(d) === 1 ? 'Punkt' : 'Punkte'} mehr).`;
+  /* ---------- Zugtipp ---------- */
+  function fieldName(b, s) {
+    const ar = areaOf(b, s.c), n = esc(ar.name);
+    if (ar.type === 'grid') return `${n}, Reihe ${s.r + 1}, Spalte ${s.i + 1}`;
+    if (ar.type === 'pyramid') return `${n}, Reihe ${s.r + 1} von unten, Feld ${s.i + 1}`;
+    if (ar.type === 'collect') return `${n}, Zahl ${ar.numbers[s.i]}`;
+    if (ar.type === 'pairs') return `${n}, Paar ${(s.i >> 1) + 1}`;
+    return `${n}, Feld ${s.i + 1}`;
   }
-  function mine(a) { if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) hint = ''; act(a); next(); }
+  const moveName = (q, a) => a.t === 'reroll' ? 'nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? 'keinen Extrawürfel einsetzen' : 'aussetzen')
+    : (a.t === 'die' ? `${esc(dieOf(q.board, q.dice[a.k].c).name)} ${q.dice[a.k].v}` : `Zahl ${a.s.v}`) + ' → ' + fieldName(q.board, a.s);
+  const points = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+  function tell(a) { // eigene Wahl mit der Empfehlung vergleichen
+    const R = analyse(g, 150, 450, a), me = R.find(c => same(c.a, a)), top = R[0], d = me ? top.value - me.value : 0;
+    why = null;
+    if (same(top.a, a)) return 'Tipp: Der Computer hätte genauso gespielt.';
+    why = { g: JSON.parse(JSON.stringify(g)), a, A: top.a };
+    return `<span>Computer: ${moveName(g, top.a)} (${d < 1 ? 'praktisch gleich gut' : 'etwa ' + points(Math.round(d)) + ' mehr'}) <u>Warum?</u></span>`;
+  }
+  const num = (x, sign) => { const r = Math.round(x * 10) / 10; return (sign && r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ','); };
+  const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
+  function explain() {
+    if (!why) return;
+    const w = why, q = w.g, b = q.board;
+    open('<div data-why><h2>Warum dieser Zug?</h2><p>Ich spiele beide Züge bis zum Ende durch …</p></div>');
+    setTimeout(() => {
+      if (why !== w || !layer.querySelector('[data-why]')) return;
+      const C = compare(q, w.a, w.A, 600, 1200), M = effect(q, w.a), P = effect(q, w.A), sure = C.diff > 2 * C.se && C.diff >= 0.5;
+      const rows = [...b.areas.map(ar => [esc(ar.name), C.a.areas[ar.id], C.b.areas[ar.id]]), ['Schätze', C.a.treasure, C.b.treasure], ['Seesterne', C.a.weakest, C.b.weakest]].filter(r => r[1] || r[2]);
+      const byDiff = rows.map(r => [r[0], r[2] - r[1]]).filter(r => Math.abs(r[1]) >= 0.5).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
+      const plus = byDiff.filter(r => r[1] > 0).slice(0, 3), minus = byDiff.filter(r => r[1] < 0).slice(0, 2), part = r => `${r[0]} (${num(r[1], true)})`;
+      const T = [];
+      if (M.now !== P.now) T.push(`<b>Sofort:</b> Dein Zug bringt direkt ${points(M.now)}, der des Computers ${points(P.now)}.${P.now < M.now && sure ? ' Sein Vorteil kommt also erst später.' : ''}`);
+      const bon = e => e.bonus.length ? und(e.bonus.map(x => esc(bname(b, x)))) : 'keinen';
+      if (M.bonus.length || P.bonus.length) T.push(`<b>Bonus:</b> Du löst ${bon(M)} aus, der Computer ${bon(P)}.`);
+      if (M.pick && P.pick && q.picks < 2 && M.left !== P.left) T.push(`<b>Würfel:</b> Nach deinem Zug bleiben dir ${M.left} zum Weiterwürfeln, nach dem des Computers ${P.left}. Kleinere Würfel wandern aufs Tablett.`);
+      if (w.A.t === 'reroll') T.push('<b>Nachwürfeln:</b> Der Computer erwartet von einem neuen Wurf mehr als von den jetzigen Würfeln.');
+      if (w.A.t === 'pass' && q.phase === 'extra') T.push('<b>Aufheben:</b> Der Computer erwartet, dass der Extrawürfel später mehr bringt.');
+      if (sure && plus.length) T.push(`<b>Bis zum Ende:</b> Der Vorsprung entsteht vor allem bei ${und(plus.map(part))}.${minus.length ? ` Dafür holt er weniger bei ${und(minus.map(part))}.` : ''}`);
+      if (Math.abs(C.b.fields - C.a.fields) >= 0.3) T.push(`<b>Ketten:</b> Mit dem Zug des Computers werden bis zum Ende im Schnitt ${num(Math.abs(C.b.fields - C.a.fields))} Felder ${C.b.fields > C.a.fields ? 'mehr' : 'weniger'} gefüllt.`);
+      const verdict = sure ? `Der Zug des Computers bringt im Schnitt etwa <b>${num(C.diff)} Punkte mehr</b>.` : C.diff < -2 * C.se && C.diff <= -0.5 ? `Genauer nachgerechnet ist <b>dein Zug besser</b>, im Schnitt um etwa ${num(-C.diff)} Punkte.` : 'Genauer nachgerechnet sind beide Züge <b>etwa gleich gut</b>. Der Unterschied liegt im Bereich des Zufalls.';
+      const marks = [[w.a.s, 'me', 'Du'], [w.A.s, 'pc', 'PC']].filter(m => m[0]);
+      open(`<div data-why><h2>Warum dieser Zug?</h2><p>${verdict}</p>
+        <dl class="moves"><dt class="me">Du</dt><dd>${moveName(q, w.a)}</dd><dt class="pc">PC</dt><dd>${moveName(q, w.A)}</dd></dl>
+        ${T.length ? `<ul class="why">${T.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
+        <h3>Punkte am Ende, im Schnitt</h3><table class="cmp"><tr><th></th><th>Du</th><th>PC</th><th>Diff.</th></tr>${[...rows, ['Summe', C.a.total, C.b.total]].map(r => `<tr><td>${r[0]}</td><td>${num(r[1])}</td><td>${num(r[2])}</td><td class="${r[2] - r[1] >= 0.5 ? 'up' : r[2] - r[1] <= -0.5 ? 'down' : ''}">${num(r[2] - r[1], true)}</td></tr>`).join('')}</table>
+        <h3>Blatt vor dem Zug</h3><div class="prev">${sheet(q.players[q.cur], b, [], marks)}</div>
+        <p class="fine">Geschätzt aus ${C.n} durchgespielten Partien je Zug, beide mit denselben Würfelfolgen. Das Ergebnis ist ein Richtwert und kann vom ersten Tipp etwas abweichen.</p>
+        <button class="btn go" data-do="close">Schließen</button></div>`);
+    }, 50);
+  }
+  function mine(a) { if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) { hint = ''; why = null; } act(a); next(); }
   function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
 
   const DO = {
-    start() { close(); clearTimeout(timer); g = newGame(opp, chosen()); view = 0; sel = null; hint = ''; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
+    start() { close(); clearTimeout(timer); g = newGame(opp, chosen()); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
-    quit() { g = null; save(KEY, null); DO.home(); },
+    quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
+    why: explain,
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
-    tip() { tip = !tip; save(TIP, tip); if (!tip) hint = ''; draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
+    tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
     menu() { open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
     rules, close, result

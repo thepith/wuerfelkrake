@@ -451,7 +451,7 @@
     for (let r = g.round + 1; r < g.rounds; r++) { plan.push(giftsFor(g.board, n, r)); turns(0); if (n === 1) plan.push('P'); }
     return plan;
   }
-  function playout(g, a, plan, rng) {
+  function playout(g, a, plan, rng, full) {
     const b = g.board, o = g.players[g.cur], p = { sheet: cloneSheet(o.sheet), r: o.r, x: o.x, s: o.s, w: o.w };
     let dice = g.dice.map(d => ({ c: d.c, v: d.v, at: d.at })), picks = g.picks, used = g.used.slice(), last = !plan.length;
     let mode = g.phase === 'roll' || g.phase === 'pick' ? 'active' : g.phase === 'gift' ? 'none' : 'extra';
@@ -473,7 +473,7 @@
       if (t === 'A') simActive(b, p, dice, 0, rng, end); else simPassive(b, p, dice, rng);
       simExtras(b, p, dice, [], end);
     });
-    return score(b, p).total;
+    return full ? p : score(b, p).total;
   }
   /* Bewertet alle sinnvollen Aktionen; beste zuerst. ms begrenzt die Rechenzeit. */
   function analyse(g, n, ms, keep) {
@@ -492,8 +492,33 @@
     C.forEach(c => { c.value = c.n ? c.sum / c.n : 0; });
     return C.sort((x, y) => y.value - x.value);
   }
+  /* Was ein Zug sofort bewirkt: Punkte, Boni, Würfel fürs Tablett */
+  function effect(g, a) {
+    const b = g.board, o = g.players[g.cur], p = { ...o, sheet: cloneSheet(o.sheet) }, before = score(b, p).total;
+    const B = a.s ? mark(b, p.sheet, a.s) : [], pick = a.t === 'die' && g.phase === 'pick', d = pick && g.dice[a.k];
+    const pool = pick ? g.dice.filter(e => e !== d && e.at === 'pool') : [], gone = pool.filter(e => e.v < d.v);
+    return { now: score(b, p).total - before, bonus: B, pick, gone: gone.map(e => ({ c: e.c, v: e.v })), left: pool.length - gone.length };
+  }
+  /* Vergleicht zwei Züge mit denselben Würfelfolgen bis zum Partieende (Mittelwerte; se = Unsicherheit der Differenz) */
+  function compare(g, x, y, n, ms) {
+    const b = g.board, plan = planOf(g), t0 = Date.now(), seed = (Math.random() * 1e9) | 0, R = [x, y].map(() => ({ areas: {}, treasure: 0, weakest: 0, total: 0, fields: 0 }));
+    const count = sh => b.areas.reduce((s, a) => s + (Array.isArray(sh[a.id][0]) ? sh[a.id].flat().filter(Boolean).length : a.type === 'collect' ? sh[a.id].reduce((q, v) => q + v, 0) : sh[a.id].length), 0);
+    let k = 0, s1 = 0, s2 = 0;
+    for (; k < n && !(k >= 20 && Date.now() - t0 > ms); k++) {
+      const T = [x, y].map((a, i) => {
+        const p = playout(g, a, plan, rngOf(seed + k * 7919), true), o = score(b, p), r = R[i];
+        for (const id in o.areas) r.areas[id] = (r.areas[id] || 0) + o.areas[id];
+        r.treasure += o.treasure; r.weakest += o.weakest; r.total += o.total; r.fields += count(p.sheet);
+        return o.total;
+      });
+      s1 += T[1] - T[0]; s2 += (T[1] - T[0]) ** 2;
+    }
+    R.forEach(r => { for (const id in r.areas) r.areas[id] /= k; for (const q of ['treasure', 'weakest', 'total', 'fields']) r[q] /= k; });
+    const diff = s1 / k;
+    return { n: k, a: R[0], b: R[1], diff, se: Math.sqrt(Math.max(0, s2 / k - diff * diff) / k) };
+  }
   const decide = (g, n, ms) => { const L = legal(g); return L.length === 1 ? L[0] : analyse(g, n || 60, ms)[0].a; };
 
-  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, score, areaOf, newSheet };
+  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, effect, compare, score, areaOf, newSheet };
   if (typeof module !== 'undefined') module.exports = root.WK;
 })(typeof window !== 'undefined' ? window : globalThis);
