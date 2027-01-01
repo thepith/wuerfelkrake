@@ -10,8 +10,31 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
   let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
+  let taken = { turn: '', L: [] }, aim = null; // wer hat welchen Würfel vom Tablett genommen; aim = Würfel, den ein Gegner gerade nimmt
   const own = () => { const o = load(SHEETS, {}); return Object.values(o).filter(b => !check(b).length); };
-  const boards = () => [RIFF, ...own()];
+  /* Blätter aus dem Ordner blaetter/ des Repos; zuletzt geladener Stand bleibt offline verfügbar */
+  const REPO = 'wuerfelkrake-repo';
+  const repo = () => Object.values(load(REPO, {})).filter(b => b && !check(b).length);
+  const broken = []; // Dateien mit Fehlern, für die Übersicht
+  async function syncRepo() {
+    const get = async f => { const r = await fetch('blaetter/' + encodeURIComponent(f), { cache: 'no-cache' }); if (!r.ok) throw Error(r.status); return r.text(); };
+    let names;
+    try { names = JSON.parse(await get('index.json')); if (!Array.isArray(names)) return; } catch (e) { return; }
+    const old = load(REPO, {}), out = {}, used = new Set(), bad = [];
+    const files = await Promise.all(names.filter(n => typeof n === 'string').sort().map(async n => { try { return [n, await get(n)]; } catch (e) { return [n, null]; } }));
+    for (const [n, text] of files) {
+      let id = 'repo-' + n.replace(/\.json$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 30);
+      for (let k = 2, base = id; used.has(id); k++) id = base + '-' + k;
+      used.add(id);
+      if (text === null) { if (old[id]) out[id] = old[id]; continue; }
+      let b; try { b = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { bad.push([n, ['Kein gültiges JSON. ' + e.message]]); continue; }
+      const E = check(b); if (E.length) { bad.push([n, E]); continue; }
+      b.id = id; out[id] = b;
+    }
+    broken.splice(0, broken.length, ...bad);
+    save(REPO, out);
+  }
+  const boards = () => [RIFF, ...repo(), ...own()];
   const chosen = () => boards().find(b => b.id === load(USE, 'riff')) || RIFF;
   const store = b => { const o = load(SHEETS, {}); o[b.id] = b; return save(SHEETS, o); };
   /* ---------- Zeichnungen ---------- */
@@ -33,11 +56,11 @@
     <circle cx="138" cy="104" r="17" fill="#fff"/><circle cx="182" cy="104" r="17" fill="#fff"/><circle cx="141" cy="107" r="8.5" fill="#0a2e36"/><circle cx="179" cy="107" r="8.5" fill="#0a2e36"/>
     <path d="M144 140q16 14 32 0" fill="none" stroke="#0a2e36" stroke-width="5" stroke-linecap="round"/>
     ${[['#f0695a', 18, 88, 5], ['#8b7be0', 258, 88, 3], ['#f2b03d', 32, 214, 4], ['#35b3cf', 244, 214, 6], ['#5cb85a', 106, 232, 2], ['#fbf7ee', 172, 232, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
-  const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '⚓' };
-  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Anker' };
+  const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.3 9.2 20.8 9.5 15.7 13.5 17.5 19.8 12 16.2 6.5 19.8 8.3 13.5 3.2 9.5 9.7 9.2Z" fill="#ff8a5c" stroke="#ff8a5c" stroke-width="3.6" stroke-linejoin="round"/><g fill="#a83a1c"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="6.6" r="1"/><circle cx="17" cy="10.7" r="1"/><circle cx="15.2" cy="16.6" r="1"/><circle cx="8.8" cy="16.6" r="1"/><circle cx="7" cy="10.7" r="1"/></g></svg>' };
+  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Seestern' };
   const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
   const bo = (b, B) => list(B).filter(Boolean).map(x => {
-    if (GLYPH[x]) return `<span class="bo" title="${BNAME[x]}">${GLYPH[x]}</span>`;
+    if (GLYPH[x]) return `<span class="bo ${x === 'weakest' ? 'star' : ''}" title="${BNAME[x]}">${GLYPH[x]}</span>`;
     if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#0a2e36" title="${esc(bname(b, x))}">?</span>`;
     const [, id, v] = x.split(':'), c = id === '*' ? '#ffffff' : colorOf(b, areaOf(b, id));
     return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v || (id === '*' ? '★' : '+')}</span>`;
@@ -54,8 +77,11 @@
   function dieBtn(k, cls) {
     const d = g.dice[k], can = human() && !g.pending.length && legal(g).some(a => a.t === 'die' && a.k === k);
     const act = human() && d.v && !can && (g.phase === 'pick' ? d.at === 'pool' : g.phase === 'passive' && d.at === 'tray');
-    return `<button class="die ${cls || ''} ${can ? 'can' : ''} ${sel === k ? 'sel' : ''} ${act ? 'no' : ''} ${spin && d.at === 'pool' ? 'spin' : ''}" data-die="${k}" aria-label="${esc(dieOf(g.board, d.c).name)} ${d.v || ''}" ${can ? '' : 'tabindex="-1"'}>${face(dieOf(g.board, d.c).color, d.v)}</button>`;
+    return `<button class="die ${cls || ''} ${can ? 'can' : ''} ${sel === k ? 'sel' : ''} ${act ? 'no' : ''} ${spin && d.at === 'pool' ? 'spin' : ''} ${aim === k ? 'aim' : ''}" data-die="${k}" aria-label="${esc(dieOf(g.board, d.c).name)} ${d.v || ''}" ${can ? '' : 'tabindex="-1"'}>${face(dieOf(g.board, d.c).color, d.v)}${g.inPassive && taken.turn === turnId() ? `<span class="tags">${taken.L.filter(t => t.k === k).map(t => `<i class="p${t.p}">${g.players[t.p].name[0]}</i>`).join('')}</span>` : ''}</button>`;
   }
+  const turnId = () => g.round + '-' + g.active;
+  const prevTurn = () => (g.active ? g.round + '-' + (g.active - 1) : (g.round - 1) + '-' + (g.players.length - 1));
+  const recap = () => taken.L.length && taken.turn === prevTurn() ? '<br>' + taken.L.map(t => `<span class="rec"><i class="p${t.p}">${g.players[t.p].name}</i>${face(t.h, t.v)}</span>`).join('') : '';
   function say() {
     if (g.phase === 'over') return 'Partie beendet';
     const p = g.players[g.cur];
@@ -63,7 +89,7 @@
     if (g.pending.length) return 'Bonus: ' + esc(bname(g.board, g.pending[0])) + '. Tippe auf ein leuchtendes Feld.';
     if (sel !== null) return 'Tippe auf ein leuchtendes Feld.';
     const L = legal(g), none = !L.some(a => a.t === 'die');
-    if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : 'Du bist dran.';
+    if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : 'Du bist dran.' + recap();
     if (g.phase === 'pick') return none ? 'Kein Würfel passt.' : 'Wähle einen Würfel. Kleinere wandern aufs Tablett.';
     if (g.phase === 'passive') return none ? 'Vom Tablett passt nichts.' : L.some(a => a.t === 'die' && g.dice[a.k].at !== 'tray') ? 'Vom Tablett passt nichts. Nimm einen anderen Würfel.' : 'Nimm einen Würfel vom Tablett.';
     return 'Extrawürfel einsetzen? Wähle irgendeinen Würfel.';
@@ -90,6 +116,8 @@
     else if (ar.countPoints) t = 'nach Anzahl';
     return [s, t].filter(Boolean).join(', ');
   }
+  /* Punkteleiste: n erreichte Schritte, der aktuelle Stand ist hervorgehoben */
+  const scale = (P, n) => `<div class="scale">${P.map((v, i) => `<span class="${i === n - 1 ? 'now' : i < n ? 'past' : ''}">${v}</span>`).join('')}</div>`;
   /* Zeichnet ein Blatt; im Editor als Vorschau ohne markierte Felder */
   function sheet(p, b, H) {
     const o = score(b, p);
@@ -109,7 +137,7 @@
         return h;
       },
       collect(ar, st) {
-        return `<div class="shells" style="grid-template-columns:repeat(${ar.half ? Math.min(3, ar.numbers.length) : Math.min(6, ar.numbers.length)},1fr)">` + ar.numbers.map((v, i) => {
+        return scale(ar.points, st.filter(x => x >= ar.need).length) + `<div class="shells" style="grid-template-columns:repeat(${ar.half ? Math.min(3, ar.numbers.length) : Math.min(6, ar.numbers.length)},1fr)">` + ar.numbers.map((v, i) => {
           const q = Math.min(1, st[i] / ar.need) * 100;
           return cell(ar.id, i, undefined, `<span>${v}</span>` + (q >= 100 ? '<span>✓</span>' : bo(b, ar.bonus && ar.bonus[i])), 'shell' + (q >= 100 ? ' on' : ''), q > 0 && q < 100 ? `background:linear-gradient(90deg,var(--c) ${q}%,transparent ${q}%),color-mix(in srgb,var(--c) 24%,white)` : '');
         }).join('') + '</div>' + (ar.half ? '' : '');
@@ -125,11 +153,11 @@
       },
       row(ar, st) {
         const I = Array.from({ length: ar.length }, (_, i) => i);
-        return '<div class="row">' + I.map(i => {
+        return (ar.score === 'count' ? scale(ar.points, st.length) : '') + '<div class="row">' + I.map(i => {
           const v = st[i], f = ar.factor ? ar.factor[i] : 1, m = f * (v && i && ar.doubleSame && st[i - 1] === v ? 2 : 1);
           const empty = [ar.rule === 'wave' && i ? (i % 2 ? '▲' : '▼') : '', ar.min && ar.min[i] > 1 ? '≥' + ar.min[i] : '', f > 1 ? '×' + f : ''].filter(Boolean).join(' ');
           return cell(ar.id, i, undefined, v ? (ar.score === 'count' && !(ar.rule && ar.rule !== 'none') ? '✓' : v) + (m > 1 ? `<small>×${m}</small>` : '') : empty, v ? 'on' : i === st.length ? '' : 'lock');
-        }).join('') + '</div><div class="under">' + I.map(i => { const B = ar.bonus && list(ar.bonus[i]).some(Boolean); return `<span>${B && !st[i] ? bo(b, ar.bonus[i]) : ar.score === 'count' ? ar.points[i] : ''}</span>`; }).join('') + '</div>';
+        }).join('') + '</div><div class="under">' + I.map(i => { return `<span>${st[i] ? '' : bo(b, ar.bonus && ar.bonus[i])}</span>`; }).join('') + '</div>';
       },
       grid(ar, st) {
         const w = ar.cells[0].length, R = ar.rows || [], C = ar.columns || [], D = ar.diagonals || [], side = R.some(Boolean);
@@ -139,8 +167,7 @@
         if (C.some(Boolean)) h += ar.cells[0].map((_, x) => `<span class="gain">${gain(C[x])}</span>`).join('') + (side ? '<span></span>' : '');
         h += '</div>';
         const ex = [D[0] && '↘ ' + gain(D[0]), D[1] && '↗ ' + gain(D[1])].filter(Boolean);
-        if (ar.countPoints) { const n = st.flat().filter(Boolean).length - ar.cells.flat().filter(c => c === 'x').length; if (ar.countPoints[n] !== undefined) ex.push(`nächstes Kreuz: ${ar.countPoints[n]} P`); }
-        return h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
+        return (ar.countPoints ? scale(ar.countPoints, st.flat().filter(Boolean).length - ar.cells.flat().filter(c => c === 'x').length) : '') + h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
       }
     };
     const T = b.treasure && JSON.stringify(b).includes('"treasure"', JSON.stringify(b).indexOf('"areas"')), K = JSON.stringify(b).includes('"weakest"');
@@ -159,8 +186,8 @@
       <div class="who"><span>Runde</span><b>${Math.min(g.round + 1, g.rounds)}/${g.rounds}</b></div><button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
       <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
-      <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>Tablett</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
-      <div class="say" aria-live="polite">${say()}</div>${hint ? `<div class="hint">${hint}</div>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits())}`;
+      <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
+      <div class="say" aria-live="polite">${say()}</div>${tip ? `<div class="hint ${hint ? '' : 'none'}">${hint}</div>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits())}`;
     app.scrollTop = st; spin = false; fresh = null;
   }
   function home() {
@@ -205,7 +232,7 @@
       ${b.areas.map(ar => `<h3>${esc(ar.name)}</h3><p>${ruleText(b, ar)}</p>`).join('')}
       <h3>Joker und Boni</h3>${W.length ? `<p>In jedem Bereich einsetzbar: ${W.join(', ')}.</p>` : ''}
       <p>${bo(b, 'reroll')} Nachwürfeln: alle freien Würfel neu werfen.</p><p>${bo(b, 'extra')} Extrawürfel: am Ende des Zuges zusätzlich irgendeinen Würfel nutzen, jeden nur einmal.</p>
-      ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Anker: zählt so viel wie dein schwächster Bereich.</p>` : ''}
+      ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Seestern: zählt so viel wie dein schwächster Bereich.</p>` : ''}
       <p>${bo(b, 'free:' + b.areas[0].id)} Farbfeld: ein Feld dort frei füllen. Steht eine Zahl darauf, gilt genau diese.${J.includes('|free:') ? ' Bei ? wählst du zwischen mehreren Bereichen.' : ''}</p>
       <button class="btn go" data-do="close">Alles klar</button>`);
   }
@@ -214,7 +241,7 @@
     const tie = P.filter(x => x.o.total === top).length > 1;
     const title = g.solo ? `${me} Punkte` : me === top ? (tie ? 'Gleichstand an der Spitze' : 'Du gewinnst!') : `${P.find(x => x.o.total === top).p.name} gewinnt`;
     open(`<h2>${title}</h2>${g.record ? '<p>Neuer Bestwert!</p>' : ''}<table><tr><th></th>${P.map(x => `<th>${x.p.name}</th>`).join('')}</tr>
-      ${[...g.board.areas.map(a => [a.name, o => o.areas[a.id]]), ['Schätze', o => o.treasure], ['Anker', o => o.weakest], ['Summe', o => o.total]].filter(([n, f]) => !/Schätze|Anker/.test(n) || P.some(x => f(x.o))).map(([n, f]) => `<tr><td>${esc(n)}</td>${P.map(x => `<td>${f(x.o)}</td>`).join('')}</tr>`).join('')}</table>
+      ${[...g.board.areas.map(a => [a.name, o => o.areas[a.id]]), ['◆ Schätze', o => o.treasure, 1], ['Seesterne', o => o.weakest, 1], ['Summe', o => o.total]].filter(([, f, opt]) => !opt || P.some(x => f(x.o))).map(([n, f]) => `<tr><td>${esc(n)}</td>${P.map(x => `<td>${f(x.o)}</td>`).join('')}</tr>`).join('')}</table>
       <button class="btn go" data-do="start">Noch eine Partie</button><button class="btn" data-do="close">Blätter ansehen</button><button class="btn" data-do="home">Startseite</button>`);
   }
 
@@ -242,9 +269,16 @@
       note = a.t === 'roll' ? `${p.name} würfelt.` : a.t === 'reroll' ? `${p.name} würfelt nach.` : a.t === 'pass' ? `${p.name} ist fertig.` :
         a.t === 'bonus' ? `${p.name} nutzt einen Bonus: ${esc(areaOf(g.board, a.s.c).name)} ${a.s.v}.` : `${p.name} nimmt ${esc(dieOf(g.board, d.c).name)} ${d.v}${dieOf(g.board, d.c).wild ? ' für ' + esc(areaOf(g.board, a.s.c).name) : ''}${g.phase === 'extra' ? ' als Extrawürfel' : ''}.`;
       view = g.cur;
-      act(a); if (human() && a.s) { view = fresh.p; draw(); timer = setTimeout(() => { view = g.cur; note = ''; next(); }, 900); return; }
-      next();
-    }, g.phase === 'roll' ? 600 : 950);
+      const go = () => {
+        aim = null;
+        if (d && g.phase === 'passive') { if (taken.turn !== turnId()) taken = { turn: turnId(), L: [] }; taken.L.push({ p: g.cur, k: a.k, v: d.v, h: dieOf(g.board, d.c).color }); }
+        act(a); after();
+      };
+      // Wahl vom Tablett oder als Extrawürfel erst am Würfel zeigen, dann eintragen
+      if (d && g.phase !== 'pick') { aim = a.k; draw(); timer = setTimeout(go, 1100); } else go();
+      function after() { if (human() && a.s) { view = fresh.p; draw(); timer = setTimeout(() => { view = g.cur; note = ''; next(); }, 900); return; }
+      next(); }
+    }, g.phase === 'roll' ? 600 : g.phase === 'passive' ? 300 : g.phase === 'extra' ? 500 : 950);
   }
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   function tell(a) { // Zugtipp: Wahl mit der Empfehlung vergleichen
@@ -258,11 +292,11 @@
   function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
 
   const DO = {
-    start() { close(); clearTimeout(timer); g = newGame(opp, chosen()); view = 0; sel = null; hint = ''; note = ''; save(KEY, g); next(); },
-    home() { close(); clearTimeout(timer); if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
+    start() { close(); clearTimeout(timer); g = newGame(opp, chosen()); view = 0; sel = null; hint = ''; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
+    home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; save(KEY, null); DO.home(); },
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
-    tip() { tip = !tip; save(TIP, tip); if (!tip) hint = ''; draw(); DO.menu(); }, sheets() { Editor.list(); },
+    tip() { tip = !tip; save(TIP, tip); if (!tip) hint = ''; draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
     menu() { open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
     rules, close, result
@@ -292,8 +326,9 @@
       }
     }
   });
-  const ctx = { $, app, layer, esc, load, save, own, boards, chosen, store, sheet, open, close, home, bname, colorOf, KEYS: { SHEETS, USE }, DO };
+  const ctx = { $, app, layer, esc, load, save, own, repo, broken, syncRepo, boards, chosen, store, sheet, open, close, home, bname, colorOf, KEYS: { SHEETS, USE }, DO };
   const Editor = window.WKEditor(ctx);
   next();
+  syncRepo();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

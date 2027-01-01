@@ -1,6 +1,6 @@
 # Blattformat der Würfelkrake (JSON)
 
-Ein Spielblatt ist eine JSON-Datei. Du kannst sie im Editor der App erstellen oder von Hand schreiben und in der App unter **Blatt ändern → JSON-Datei laden** öffnen. Ein vollständiges Beispiel liegt in [`beispiele/brandung.json`](../beispiele/brandung.json).
+Ein Spielblatt ist eine JSON-Datei. Du kannst sie im Editor der App erstellen oder von Hand schreiben und in der App unter **Blatt ändern → JSON-Datei laden** öffnen. Ein vollständiges Beispiel liegt in [`blaetter/brandung.json`](../blaetter/brandung.json).
 
 Diese Seite beschreibt Version 1 des Formats.
 
@@ -22,6 +22,7 @@ Diese Seite beschreibt Version 1 des Formats.
 14. [Ein Blatt vom Papier übertragen](#14-ein-blatt-vom-papier-übertragen)
 15. [Fehlermeldungen](#15-fehlermeldungen)
 16. [Speicherort und Weitergabe](#16-speicherort-und-weitergabe)
+17. [Blätter über das Repo bereitstellen](#17-blätter-über-das-repo-bereitstellen)
 
 ## 1. Kleinstes gültiges Blatt
 
@@ -119,7 +120,7 @@ Ein Bonus ist ein Text. An jeder Stelle darf statt eines Bonus auch eine Liste s
 | `"reroll"` | ↻ einmal alle noch freien Würfel neu werfen |
 | `"extra"` | +1 am Ende des eigenen Zuges oder nach der Wahl vom Tablett einen beliebigen der sechs Würfel zusätzlich nutzen, jeden nur einmal |
 | `"treasure"` | ◆ Schatz, Wert siehe unten |
-| `"weakest"` | ⚓ zählt am Ende so viele Punkte wie der schwächste Bereich |
+| `"weakest"` | Seestern: zählt am Ende so viele Punkte wie der schwächste Bereich |
 | `"free:BEREICH"` | sofort ein Feld in diesem Bereich füllen, Zahl frei wählbar |
 | `"free:BEREICH:ZAHL"` | sofort genau diese Zahl (1–12) in diesem Bereich eintragen |
 | `"free:*"` | sofort ein Feld in einem beliebigen Bereich füllen |
@@ -177,7 +178,7 @@ Eine Linie ist `{ "points": ZAHL, "bonus": BONUS }`, beides ist freiwillig. Punk
 
 ```json
 {
-  "id": "sterne", "name": "Seesterne", "die": "rot", "type": "grid", "half": true,
+  "id": "sterne", "name": "Korallenbank", "die": "rot", "type": "grid", "half": true,
   "cells": [
     [2, 5, 1],
     [6, "x", 3],
@@ -314,7 +315,7 @@ Ein Paar aus 6 und 1 bringt hier (6 − 1) × 2 = 10 Punkte. Ein halbes Paar zä
 
 1. Punkte aller Bereiche addieren.
 2. Je Schatz `treasure.points` für jeden Bereich mit mindestens `treasure.min` Punkten.
-3. Je Anker (`weakest`) die Punkte des schwächsten Bereichs. Hat ein Bereich 0 Punkte, sind alle Anker wertlos.
+3. Je Seestern (`weakest`) die Punkte des schwächsten Bereichs. Hat ein Bereich 0 Punkte, sind alle Seesterne wertlos.
 
 Übrige Nachwürfel- und Extrawürfel-Boni zählen nicht.
 
@@ -363,3 +364,19 @@ Unbekannte zusätzliche Felder werden ignoriert. Tippfehler in freiwilligen Feld
 - Geladene Blätter liegen nur im Browser auf deinem Gerät. Die App überträgt sie nirgendwohin. Sichere wichtige Blätter mit **Speichern als Datei**.
 - Eine laufende Partie behält das Blatt, mit dem sie begonnen wurde, auch wenn du es danach änderst oder löschst.
 - Blätter gekaufter Spiele sind meist urheberrechtlich geschützt. Behalte solche Dateien für dich und lade sie nicht in dieses öffentliche Repo hoch.
+
+## 17. Blätter über das Repo bereitstellen
+
+Jede `.json`-Datei direkt im Ordner [`blaetter/`](../blaetter) erscheint automatisch in der App, mit dem Hinweis „aus dem Repo“. Eine Liste muss niemand pflegen.
+
+1. Blatt in der App mit **Speichern als Datei** sichern.
+2. Datei in den Ordner `blaetter/` auf `main` legen.
+3. Nach dem Push ein bis zwei Minuten warten, bis GitHub Pages fertig ist, dann in der App die Blattübersicht öffnen.
+
+- **Der Dateiname ist die Kennung.** Die `id` in der Datei spielt hier keine Rolle. Benennst du die Datei um, beginnt ein neuer Bestwert.
+- **Dateinamen** am besten nur mit Kleinbuchstaben, Ziffern und `-`. Dateien, die mit `_` oder `.` beginnen, und Unterordner werden nicht beachtet.
+- **Fehlerhafte Dateien** zeigt die App in der Übersicht mit der Fehlerstelle an. Alle anderen Blätter funktionieren weiter.
+- **Offline** steht der zuletzt geladene Stand zur Verfügung.
+- **Ändern** geht über eine neue Fassung der Datei oder in der App über **Kopieren**.
+- `blaetter/index.json` erzeugt GitHub Pages selbst. Bitte nicht ändern.
+- Das Repo und die App sind öffentlich. Lege hier nur eigene Entwürfe ab, keine Blätter gekaufter Spiele.

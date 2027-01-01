@@ -1,0 +1,4 @@
+---
+# Wird von GitHub Pages bei jedem Push neu erzeugt. Nicht von Hand ändern.
+---
+[{% assign first = true %}{% for f in site.static_files %}{% assign dir = f.path | remove: f.name %}{% if dir == "/blaetter/" and f.extname == ".json" %}{% unless first %},{% endunless %}{{ f.name | jsonify }}{% assign first = false %}{% endif %}{% endfor %}]

@@ -62,7 +62,7 @@ t('Geschenke werden von allen vor dem ersten Wurf eingelöst', () => {
 });
 t('Spielstand der zweiten Version mit offenem Geschenk', () => {
   const g = W.newGame(1); while (g.round < 3) W.apply(g, W.decide(g, 3)); while (g.phase === 'gift') W.apply(g, W.legal(g)[0]);
-  delete g.giftQ; delete g.free; g.gifts = [[], ['free:*']]; while (g.cur === 0 || !g.pending.length) W.apply(g, W.decide(g, 3)); assert.equal(g.pending[0], 'free:*'); while (g.phase !== 'over') W.apply(g, W.decide(g, 3));
+  delete g.giftQ; delete g.free; g.gifts = [[], ['free:*']]; while (g.pending[0] !== 'free:*') W.apply(g, W.decide(g, 3)); assert.equal(g.pending[0], 'free:*'); while (g.phase !== 'over') W.apply(g, W.decide(g, 3));
 });
 t('Partie der ersten Version lässt sich weiterspielen', () => {
   const V1 = require('vm').runInNewContext(fs.readFileSync(__dirname + '/stand-v1.json', 'utf8'));
@@ -75,5 +75,5 @@ t('Fehlerhafte Blätter werden gemeldet, nichts stürzt ab', () => {
   const walk = (o, path) => { for (const k in o) { for (const v of [undefined, null, -1, 'zzz', [], {}]) { const b = JSON.parse(R); let q = b; path.forEach(s => { q = q[s]; }); q[k] = v; const c = JSON.parse(JSON.stringify(b)); if (W.check(c).length) bad++; else { const g = W.newGame(0, c); for (let i = 0; i < 400 && g.phase !== 'over'; i++) { const L = W.legal(g); W.apply(g, L[i % L.length]); } assert.equal(g.phase, 'over'); } } if (o[k] && typeof o[k] === 'object') walk(o[k], path.concat(k)); } };
   walk(JSON.parse(R), []); assert(bad > 300);
 });
-t('Beispielblätter sind gültig', () => fs.readdirSync(__dirname + '/../beispiele').forEach(f => assert.deepEqual(W.check(JSON.parse(fs.readFileSync(__dirname + '/../beispiele/' + f))), [])));
+t('Blätter im Ordner blaetter/ sind gültig', () => { const D = __dirname + '/../blaetter/'; fs.readdirSync(D).filter(f => f.endsWith('.json') && f !== 'index.json').forEach(f => assert.deepEqual(W.check(JSON.parse(fs.readFileSync(D + f, 'utf8'))), [], f)); });
 console.log(n, 'Tests bestanden');

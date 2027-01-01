@@ -4,7 +4,7 @@
   "id": "brandung",
   "name": "Brandung",
   "dice": [
-    { "id": "rot", "name": "Seestern", "color": "#e8745f" },
+    { "id": "rot", "name": "Koralle", "color": "#e8745f" },
     { "id": "gold", "name": "Sand", "color": "#e6bd57" },
     { "id": "mint", "name": "Gischt", "color": "#6fcfae" },
     { "id": "blau", "name": "Welle", "color": "#4d9de0" },
@@ -21,7 +21,7 @@
   "treasure": { "points": 3, "min": 15 },
   "areas": [
     {
-      "id": "sterne", "name": "Seesterne", "die": "rot", "type": "grid", "half": true,
+      "id": "sterne", "name": "Korallenbank", "die": "rot", "type": "grid", "half": true,
       "cells": [[2, 5, 1], [6, "x", 3], [4, 1, 5]],
       "rows": [{ "points": 7 }, { "points": 7 }, { "points": 7, "bonus": "extra" }],
       "columns": [{ "bonus": "reroll" }, { "bonus": "free:kiesel:5" }, { "bonus": "treasure" }],
