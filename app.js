@@ -3,8 +3,8 @@
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor, LEVELS, levelOf, play, entered, nextOf } = WK;
   const { regionsOf } = WKBlocks;
-  const APP = 25; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 21:14'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 26; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 21:24'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelameise-spiel', BEST = 'wuerfelameise-best', OPP = 'wuerfelameise-gegner', SHEETS = 'wuerfelameise-blaetter', USE = 'wuerfelameise-blatt', TIP = 'wuerfelameise-tipp', TON = 'wuerfelameise-ton', FOLLOW = 'wuerfelameise-folgen', LEVEL = 'wuerfelameise-staerke';
   const LNAME = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Profi' };
   /* Daten aus der Zeit vor der Umbenennung einmalig übernehmen */
@@ -81,7 +81,7 @@
   const pic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const txt = t => { const n = String(t).length, f = n > 1 ? 14.5 : 18; return pic(`<text x="12" y="${12 + f * 0.36}" text-anchor="middle" font-size="${f}" font-weight="800" fill="currentColor">${t}</text>`); };
   const strk = d => pic(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
-  const PLUS = strk('M12 6.5V17.5M6.5 12H17.5'), STAR = pic('<path d="M12 4 14.3 9.3 20 9.8 15.7 13.6 17 19.2 12 16.2 7 19.2 8.3 13.6 4 9.8 9.7 9.3Z" fill="currentColor"/>');
+  const PLUS = strk('M12 6.5V17.5M6.5 12H17.5'), PLUSW = pic('<path d="M12 6.5V17.5M6.5 12H17.5" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M12 6.5V17.5M6.5 12H17.5" stroke="#1f2a17" stroke-width="3.4" stroke-linecap="round"/>');
   const GLYPH = { reroll: pic('<path d="M17.2 9.2A6 6 0 1 0 18 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.9 4.9V10.6H13.2Z" fill="currentColor"/>'), extra: txt('+1'), treasure: pic('<path d="M12 5 18.5 12 12 19 5.5 12Z" fill="currentColor"/>'), return: strk('M9.5 6 5.8 9.7 9.5 13.4M6.2 9.7H14A3.9 3.9 0 0 1 14 17.5H10'), joker: txt('J'), shift: txt('±1'), weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.5 7.5 8 12 12 4 16 12 21.5 7.5 20 19Z" fill="#ffd45e" stroke="#8a5a00" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15.4" r="1.5" fill="#c0392b"/></svg>' };
   const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Königin', return: 'Rückholen', joker: 'Zahlenjoker', shift: 'Zahl ±1' };
   const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [kind, id, v] = x.split(':'), what = kind === 'free' ? 'Freies Feld' : 'Zusatzfeld'; return (id === '*' ? what : what + ' ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
@@ -89,7 +89,7 @@
     if (GLYPH[x]) return `<span class="bo ${x === 'weakest' ? 'star' : ''}" title="${BNAME[x]}">${GLYPH[x]}</span>`;
     if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#1f2a17" title="${esc(bname(b, x))}">${txt('?')}</span>`;
     const [, id, v] = x.split(':'), c = id === '*' ? '#ffffff' : colorOf(b, areaOf(b, id));
-    return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v ? txt(v) : id === '*' ? STAR : PLUS}</span>`;
+    return `<span class="bo col" style="background:${id === '*' ? 'conic-gradient(#f4cf3a 0 20%,#52b45a 0 40%,#4a90e2 0 60%,#9a6fdc 0 80%,#f08a3c 0)' : c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v ? txt(v) : id === '*' ? PLUSW : PLUS}</span>`;
   }).join('');
 
   /* ---------- Ansicht ---------- */
@@ -138,6 +138,7 @@
   }
   const sameNeed = ar => { const L = (ar.rows || []).concat(ar.columns || [], ar.diagonals || []).filter(Boolean); return L.length && L.every(l => l.need === L[0].need) ? L[0].need : 0; }; // alle Linien mit derselben Mindestzahl
   const effText = ar => Object.entries(ar.effects).map(([n, e]) => `${n}: ${[e.points ? (e.points > 0 ? '+' : '') + e.points + '★\uFE0E' : '', e.bonus ? 'Bonus' : '', e.repeat ? '2×' : ''].filter(Boolean).join(' ') || '–'}`).join(', ');
+  const ends = ar => (ar.strict && !ar.resetAfter && ar.rule === 'up' ? `, nach ${ar.sum ? 12 : 6} Schluss` : ''); // höher als der höchste Wurf geht nicht
   const RULE = { up: '▲ höher', down: '▼ tiefer' };
   function info(b, ar) { // Kurzregel in der Kopfzeile
     const s = ar.sum ? ar.sum.map(d => esc(dieOf(b, d).name)).join(' + ') : '', eq = ar.strict ? '' : ' oder gleich';
@@ -155,7 +156,7 @@
     else if (ar.type === 'pairs') t = (ar.signed ? 'erste minus zweite' : 'Unterschied') + (ar.factors ? '' : ar.factor > 1 ? ` ×${ar.factor}` : '');
     else if (ar.type === 'row' && ar.choice) t = '½ mit Bonus oder ×';
     else if (ar.type === 'row' && ar.effects) t = effText(ar);
-    else if (ar.type === 'row') t = ar.rule === 'wave' ? `▲ höher${eq}, ▼ tiefer${eq}` : RULE[ar.rule] ? RULE[ar.rule] + eq + (ar.resetAfter ? `, nach ${ar.resetAfter} neu` : '') : ar.score === 'sum' ? (ar.doubleSame ? 'Summe, gleiche Zahl wie davor ×2' : 'Summe') : '';
+    else if (ar.type === 'row') t = ar.rule === 'wave' ? `▲ höher${eq}, ▼ tiefer${eq}` : RULE[ar.rule] ? RULE[ar.rule] + eq + ends(ar) + (ar.resetAfter ? `, nach ${ar.resetAfter} neu` : '') : ar.score === 'sum' ? (ar.doubleSame ? 'Summe, gleiche Zahl wie davor ×2' : 'Summe') : '';
     else if (ar.countPoints) t = 'nach Anzahl';
     else if (need) t = `Linien ab ${need}`;
     else if (ar.type === 'grid' && (ar.rows || []).concat(ar.columns || [], ar.diagonals || []).some(Boolean)) t = 'volle Linien';
@@ -400,6 +401,7 @@
     if (ar.rule === 'down') B.push(`Jede Zahl muss tiefer${eq} sein als die davor.`);
     if (ar.rule === 'wave') B.push(`Abwechselnd höher${eq} (▲) und tiefer${eq} (▼) als die Zahl davor.`);
     if (ar.resetAfter && ar.rule !== 'none') B.push(`Nach einer ${ar.resetAfter} ist jede Zahl erlaubt.`);
+    if (ends(ar)) B.push(`Nach einer ${ar.sum ? 12 : 6} ist die Reihe zu Ende.`);
     if (ar.choice) B.push('Wähle bei jedem Eintrag: halbe Zahl (aufgerundet) mit Bonus oder die Zahl mal dem Wert im Feld ohne Bonus.');
     if (ar.bonusMin) B.push('Einen Bonus mit ≥ gibt es nur, wenn die Zahl mindestens so hoch ist.');
     if (ar.effects) B.push(`Jede Zahl hat eine Wirkung: ${effText(ar)}.${Object.values(ar.effects).some(e => e.repeat) ? ' 2× heißt: sofort auch ins nächste Feld.' : ''}`);

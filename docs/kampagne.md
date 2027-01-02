@@ -24,7 +24,7 @@ Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nu
 | `goals` | Punkte für 1, 2 und 3 Sterne. Der erste Stern gewinnt das Kapitel. |
 | `opponents`, `level`, `beat` | freiwillig: Zahl der Computergegner (1–3), ihre Stärke (`easy` bis `expert`), und ob man sie auch schlagen muss (`true`, Gleichstand genügt) |
 | `help` | Hilfe nach 3 Niederlagen: `reroll`, `extra`, `return`, `shift` mit Anzahl, oder `null` für keine |
-| `intro` | neue Regeln vor dem ersten Spiel: Liste aus `{ "demo": …, "text": … }`. `demo` ist `pick`, `tray`, `row`, `up`, `reroll`, `collect`, `extra`, `skip`, `free`, `pairs`, `treasure`, `lanes` oder `shift`. |
+| `intro` | neue Regeln vor dem ersten Spiel: Liste aus `{ "demo": …, "text": … }`. `demo` ist `pick`, `tray`, `row`, `up`, `reroll`, `collect`, `extra`, `skip`, `free`, `pairs`, `treasure`, `lanes`, `shift`, `regions`, `back`, `stop`, `bridge`, `choice` oder `down`. |
 | `before`, `after` | Bilder vor und nach dem Kapitel |
 | `soon` | `true`: Kapitel erscheint auf der Karte, ist aber noch nicht spielbar. Dann genügen `id`, `name`, `icon`, `map`, `colors`. |
 
@@ -39,9 +39,9 @@ Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nu
 }
 ```
 
-- `place`: `hill` (Ameisenhaufen), `nest` (Kammer im Bau), `trail` (Waldweg), `fog` (Nebelwiese), `dew` (Tautropfen), `clearing` (Lichtung), `pasture` (Blattlausweide), `brook` (Bach, mit `"dark": true` kurz vor dem Gewitter), `stump` (Baumstumpf im Gewitter), `cave` (trocken im Stumpf), `sky` (hoch im Wind), `pond` (Teich)
+- `place`: `hill` (Ameisenhaufen), `nest` (Kammer im Bau), `trail` (Waldweg), `fog` (Nebelwiese), `dew` (Tautropfen), `clearing` (Lichtung), `pasture` (Blattlausweide), `brook` (Bach, mit `"dark": true` kurz vor dem Gewitter), `stump` (Baumstumpf im Gewitter), `cave` (trocken im Stumpf), `sky` (hoch im Wind), `pond` (Teich), `rainbow` (Regenbogen, mit `"earth": true` liegt Lehmerde da), `dusk` (Sonnenuntergang)
 - `fx`: `dust`, `fog`, `drip`, `rays`, `clouds` (dunkle Wolken mit Blitz), `rain`, `gust` (Windböen)
-- `who`: `ameise`, `assel`, `blattlaus`, `laus`, `schnecke`, `emsa`, `toni`, `krabbel`
+- `who`: `ameise`, `assel`, `blattlaus`, `laus`, `schnecke`, `wasserlaeufer`, `emsa`, `toni`, `krabbel`
 - `mood`: `happy`, `worried`, `wow`, `sleepy`
 - `do`: `hop`, `walk`, `wave`, `cheer`, `shake` oder weglassen
 - `what`: `die`, `bundle`, `honey`, `umbrella`, `flyleaf`, `splash`, `earth`, `arrow`, `feelers`, `thought` (Gedankenblase, `show` nennt den Inhalt)

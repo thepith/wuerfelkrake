@@ -346,16 +346,99 @@
       "name": "Im Teich",
       "icon": "pond",
       "colors": {"background": "#57441c", "panel": "#1f190a", "accent": "#ffdb00", "text": "#fbf0d0"},
-      "soon": true,
-      "map": [282, 98]
+      "map": [282, 98],
+      "sheet": "7-teich.json",
+      "mood": ["dust"],
+      "goals": [104, 117, 128],
+      "help": {"return": 2, "extra": 1},
+      "intro": [
+        {"demo": "regions", "text": "Neu: die Karte. Ein Würfel füllt ein ganzes Gebiet, wenn er mindestens so groß ist. Weiter geht es immer daneben."},
+        {"demo": "back", "text": "Mit Rückholen würfelst du einen Würfel vom Tablett wieder mit."},
+        {"demo": "stop", "text": "Luftblasen steigen nur, jede Zahl höher. Nach einer 6 ist Schluss."}
+      ],
+      "before": [
+        {
+          "place": "pond",
+          "cast": [
+            {"who": "ameise", "x": 31, "y": 77.5, "size": 1.05, "mood": "worried"},
+            {"who": "blattlaus", "x": 60, "y": 82, "size": 0.7, "mood": "worried"},
+            {"who": "wasserlaeufer", "x": 82, "y": 62, "size": 0.9, "do": "walk"}
+          ],
+          "props": [{"what": "splash", "x": 60, "y": 82, "size": 0.9}],
+          "text": "„Ich komme!“ Wasserläufer {wasserlaeufer} flitzt heran, rutscht aus und landet auf dem Bauch. „Hoppla.“"
+        },
+        {
+          "place": "pond",
+          "cast": [{"who": "ameise", "x": 31, "y": 77.5, "size": 1.05}, {"who": "wasserlaeufer", "x": 66, "y": 84, "size": 1.1}],
+          "text": "„Mich trägt das Wasser, euch nicht. Hüpft über die Seerosen, immer von Blatt zu Blatt!“"
+        }
+      ],
+      "after": [
+        {
+          "place": "pond",
+          "fx": ["dust"],
+          "cast": [
+            {"who": "blattlaus", "x": 77, "y": 66, "size": 0.85, "do": "hop"},
+            {"who": "ameise", "x": 31, "y": 77.5, "size": 1.05, "do": "cheer"},
+            {"who": "wasserlaeufer", "x": 60, "y": 88, "size": 1, "do": "hop"}
+          ],
+          "text": "Gerettet! {blattlaus} schüttelt sich, dass die Tropfen nur so fliegen."
+        },
+        {
+          "place": "rainbow",
+          "cast": [{"who": "ameise", "x": 30, "y": 90, "size": 1.1, "mood": "wow"}, {"who": "blattlaus", "x": 58, "y": 91, "size": 0.9, "mood": "wow"}],
+          "text": "Am Ufer kommt die Sonne heraus. Und da, ganz groß über der Wiese …"
+        }
+      ]
     },
     {
       "id": "regenbogen",
       "name": "Regenbogen",
       "icon": "rainbow",
       "colors": {"background": "#3c5f8a", "panel": "#14253b", "accent": "#ffd45e", "text": "#f2f7ff"},
-      "soon": true,
-      "map": [308, 200]
+      "map": [308, 200],
+      "sheet": "8-regenbogen.json",
+      "mood": ["dust"],
+      "goals": [98, 110, 124],
+      "help": {"extra": 2},
+      "intro": [
+        {"demo": "bridge", "text": "Neu: die Brücke. Ab der 7 links immer genau 1 weniger, rechts genau 1 mehr. Es zählt Orange plus Weiß."},
+        {"demo": "choice", "text": "Beim ? suchst du dir aus, in welcher Farbe du ein Feld bekommst."},
+        {"demo": "down", "text": "Die letzten Tropfen fallen: Blau plus Weiß, jede Zahl gleich oder kleiner."}
+      ],
+      "before": [
+        {
+          "place": "rainbow",
+          "fx": ["dust"],
+          "cast": [
+            {"who": "ameise", "x": 28, "y": 90, "size": 1.1, "do": "cheer"},
+            {"who": "blattlaus", "x": 54, "y": 91, "size": 0.9, "do": "hop"},
+            {"who": "schnecke", "x": 79, "y": 88, "size": 0.8}
+          ],
+          "text": "Ein Regenbogen! Sogar {schnecke} ist nachgekommen, um ihn zu sehen."
+        },
+        {
+          "place": "rainbow",
+          "cast": [{"who": "schnecke", "x": 70, "y": 89, "size": 1.1}, {"who": "ameise", "x": 24, "y": 91, "size": 1.1, "mood": "wow"}],
+          "props": [{"what": "thought", "show": "earth", "x": 44, "y": 56, "size": 1.1, "flip": true}],
+          "text": "„Wo er den Boden berührt, liegt die beste Lehmerde“, weiß {schnecke}. Nichts wie hin!"
+        }
+      ],
+      "after": [
+        {
+          "place": "rainbow",
+          "earth": true,
+          "fx": ["dust"],
+          "cast": [{"who": "ameise", "x": 34, "y": 90, "size": 1.15, "do": "cheer"}, {"who": "blattlaus", "x": 58, "y": 92, "size": 0.9, "do": "hop"}],
+          "text": "Da ist sie! Ein ganzer Hügel Lehmerde, weich und golden."
+        },
+        {
+          "place": "dusk",
+          "cast": [{"who": "ameise", "x": 46, "y": 90, "size": 1.1, "mood": "sleepy"}, {"who": "blattlaus", "x": 70, "y": 91, "size": 0.9, "mood": "sleepy"}],
+          "props": [{"what": "bundle", "x": 27, "y": 92, "size": 0.75}],
+          "text": "Das Bündel ist voll, aber die Sonne geht unter. Wo sollen die beiden schlafen?"
+        }
+      ]
     },
     {
       "id": "nacht",

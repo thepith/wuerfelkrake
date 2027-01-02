@@ -1,0 +1,71 @@
+{
+  "format": "wuerfelameise-blatt",
+  "version": 1,
+  "id": "teich",
+  "name": "Im Teich",
+  "dice": [
+    {"id": "orange", "name": "Orange", "color": "#f08a3c"},
+    {"id": "gelb", "name": "Gelb", "color": "#f4cf3a"},
+    {"id": "gruen", "name": "Grün", "color": "#52b45a"},
+    {"id": "blau", "name": "Blau", "color": "#4a90e2"},
+    {"id": "lila", "name": "Lila", "color": "#9a6fdc"},
+    {"id": "weiss", "name": "Weiß", "color": "#fbf7ee", "wild": true}
+  ],
+  "rounds": {"1": 5, "2": 5, "3": 5, "4": 5},
+  "trayFallback": true,
+  "level": "medium",
+  "gifts": ["return", "reroll", "return", "extra", null],
+  "treasure": {"points": 2, "min": 10},
+  "areas": [
+    {
+      "id": "kiesel",
+      "name": "Kiesel",
+      "die": "orange",
+      "type": "grid",
+      "half": true,
+      "cells": [[2, 4, 1], [6, 3, 5]],
+      "rows": [{"points": 4, "bonus": "return"}, {"points": 4, "bonus": "free:seerosen"}],
+      "columns": [{"bonus": "extra"}, {"bonus": "return"}, {"bonus": "free:blasen"}]
+    },
+    {
+      "id": "blueten",
+      "name": "Blüten",
+      "die": "gelb",
+      "type": "collect",
+      "half": true,
+      "numbers": [1, 2, 3, 4, 5, 6],
+      "need": 2,
+      "points": [3, 7, 12, 18, 25, 33],
+      "bonus": ["return", "free:kiesel", "shift", "extra", "free:seerosen", "treasure"]
+    },
+    {
+      "id": "blasen",
+      "name": "Luftblasen",
+      "die": "gruen",
+      "type": "row",
+      "length": 5,
+      "rule": "up",
+      "strict": true,
+      "score": "count",
+      "points": [2, 6, 12, 20, 30],
+      "bonus": [null, "return", "extra", "treasure", null]
+    },
+    {
+      "id": "seerosen",
+      "name": "Seerosen",
+      "die": "blau",
+      "type": "regions",
+      "map": ["abbbccdd", "aabfccgd", "eeffhhgg"],
+      "start": ["a", "e"],
+      "groups": {"d": "Ufer", "g": "Ufer"},
+      "groupBonus": {"Ufer": "treasure"},
+      "columnPoints": [3, 3, 4, 5, 6, 7, 8, 10],
+      "cellBonus": [
+        [null, "return", null, null, "extra", null, null, null],
+        [null, null, null, "free:blueten", null, null, null, null],
+        ["shift", null, null, null, null, "free:strudel", null, null]
+      ]
+    },
+    {"id": "strudel", "name": "Strudel", "die": "lila", "type": "pairs", "length": 4, "factor": 2, "bonus": ["return", "reroll", "free:blueten", "extra"]}
+  ]
+}

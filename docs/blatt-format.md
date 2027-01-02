@@ -237,6 +237,8 @@ Felder, die von links nach rechts gefüllt werden. Keins darf übersprungen werd
 | `"down"` | tiefer als die Zahl davor |
 | `"wave"` | abwechselnd höher (2., 4., 6. … Feld) und tiefer (3., 5., 7. … Feld) |
 
+**Drei übliche Spielarten steigender und fallender Reihen:** `"rule": "up", "strict": true, "resetAfter": 6` beginnt nach einer 6 neu. Ohne `resetAfter` ist nach einer 6 Schluss, denn höher geht es nicht. `"rule": "down"` mit `sum` fällt mit der Summe zweier Würfel, gleiche Zahlen sind erlaubt.
+
 `points` nennt immer den Gesamtstand, nicht den Zuwachs: Bei `[1, 3, 6]` sind drei volle Felder 6 Punkte wert. Dasselbe gilt für `countPoints` und die Punkte der Sammlung.
 
 `min` wird mit dem Würfelwert verglichen, nicht mit dem vervielfachten Wert. Auch `rule` vergleicht die Würfelwerte.
