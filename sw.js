@@ -1,6 +1,6 @@
 /* Bei jeder Änderung VERSION erhöhen. Spielstände liegen in localStorage und bleiben unberührt. */
-const VERSION = 'wuerfelameise-23';
-const FILES = ['./', 'index.html', 'style.css', 'bausteine.js', 'game.js', 'sound.js', 'pdf.js', 'editor.js', 'tutor.js', 'szenen.js', 'kampagne.js', 'app.js', 'kampagne/kampagne.json', 'kampagne/1-bau.json', 'kampagne/2-nebel.json', 'kampagne/3-weide.json', 'kampagne/4-bach.json', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'wuerfelameise-24';
+const FILES = ['./', 'index.html', 'style.css', 'bausteine.js', 'game.js', 'sound.js', 'pdf.js', 'editor.js', 'tutor.js', 'szenen.js', 'kampagne.js', 'app.js', 'kampagne/kampagne.json', 'kampagne/1-bau.json', 'kampagne/2-nebel.json', 'kampagne/3-weide.json', 'kampagne/4-bach.json', 'kampagne/5-gewitter.json', 'kampagne/6-wind.json', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('wuerfel') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

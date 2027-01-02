@@ -3,8 +3,8 @@
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor, LEVELS, levelOf, play, entered, nextOf } = WK;
   const { regionsOf } = WKBlocks;
-  const APP = 23; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 20:39'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 24; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 20:59'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelameise-spiel', BEST = 'wuerfelameise-best', OPP = 'wuerfelameise-gegner', SHEETS = 'wuerfelameise-blaetter', USE = 'wuerfelameise-blatt', TIP = 'wuerfelameise-tipp', TON = 'wuerfelameise-ton', FOLLOW = 'wuerfelameise-folgen', LEVEL = 'wuerfelameise-staerke';
   const LNAME = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Profi' };
   /* Daten aus der Zeit vor der Umbenennung einmalig übernehmen */
@@ -158,10 +158,14 @@
     else if (ar.type === 'row') t = ar.rule === 'wave' ? `▲ höher${eq}, ▼ tiefer${eq}` : RULE[ar.rule] ? RULE[ar.rule] + eq + (ar.resetAfter ? `, nach ${ar.resetAfter} neu` : '') : ar.score === 'sum' ? (ar.doubleSame ? 'Summe, gleiche Zahl wie davor ×2' : 'Summe') : '';
     else if (ar.countPoints) t = 'nach Anzahl';
     else if (need) t = `Linien ab ${need}`;
+    else if (ar.type === 'grid' && (ar.rows || []).concat(ar.columns || [], ar.diagonals || []).some(Boolean)) t = 'volle Linien';
     return [s, t].filter(Boolean).join(', ');
   }
   /* Punkteleiste: n erreichte Schritte, der aktuelle Stand ist hervorgehoben */
   const scale = (P, n) => `<div class="scale">${P.map((v, i) => `<span class="${i === n - 1 ? 'now' : i < n ? 'past' : ''}">${v}</span>`).join('')}</div>`;
+  /* Punkte je Reihe: so viele Kreuze in einer Reihe, so viele Punkte; erreichte Stufen sind dunkel */
+  const CROSS = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.800 1.800l6.400 6.400M8.200 1.800l-6.400 6.400" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>';
+  const perRow = (P, have) => `<div class="rp" aria-label="Punkte je Reihe">${P.map((v, i) => `<span class="${have.includes(i + 1) ? 'on' : ''}" aria-label="${i + 1} Kreuze: ${v}"><i>${P.length < 5 ? CROSS.repeat(i + 1) : `<u>${i + 1}</u>` + CROSS}</i><b>${v}</b></span>`).join('')}</div>`;
   /* Zeichnet ein Blatt; im Editor als Vorschau ohne markierte Felder */
   function sheet(p, b, H, marks) { // marks: [[Feld, Klasse, Text]] für den Zugtipp
     const o = score(b, p);
@@ -211,7 +215,11 @@
       },
       grid(ar, st) {
         const w = ar.cells[0].length, R = ar.rows || [], C = ar.columns || [], D = ar.diagonals || [], full = ar.double ? 2 : 1, side = R.some(Boolean) || ar.rowPoints || ar.rowDice, X = ar.cross;
-        const same = sameNeed(ar), gain = l => (l ? (l.need && !same ? `<small>ab ${l.need}</small>` : '') + (l.points ? `<em>${l.points}</em>` : '') + bo(b, l.bonus) : '');
+        const gain = (l, cells) => { // Fortschritt als Punkte, Wert erst dunkel, wenn die Linie voll ist
+          if (!l || !(l.points || bo(b, l.bonus))) return '';
+          const C = cells.filter(([y, x]) => ar.cells[y] && ar.cells[y][x] !== null && ar.cells[y][x] !== undefined && (!ar.lineCells || ar.lineCells[y][x])), have = C.filter(([y, x]) => st[y][x]).length, n = Math.min(l.need || 99, C.length), done = have >= n;
+          return `<span class="ln2 ${done ? 'on' : ''}" aria-label="${done ? 'volle Linie' : `noch ${n - have} bis zur vollen Linie`}"><i>${Array.from({ length: n }, (_, k) => `<s class="${k < have ? 'on' : ''}"></s>`).join('')}</i><span>${l.points ? `<em>${l.points}</em>` : ''}${done ? '' : bo(b, l.bonus)}${done && !l.points ? '<em>✓</em>' : ''}</span></span>`;
+        };
         const g1 = `grid-template-columns:${X ? '12px ' : ''}repeat(${w},minmax(0,1fr))${side ? ' minmax(22px,auto)' : ''}`;
         const one = (n, x, y) => {
           const v = st[y][x], q = ar.cellPoints && ar.cellPoints[y][x], cls = [v >= full ? 'on x' : v ? 'ring' : '', ar.passiveCells && ar.passiveCells[y][x] ? 'psv' : '', ar.lineCells && ar.lineCells[y][x] ? 'ln' : ''].join(' ');
@@ -219,13 +227,13 @@
         };
         let h = `<div class="grid" style="${g1}">` + (X ? '<span></span>' + ar.cells[0].map((_, x) => `<span class="ax">${x + 1}</span>`).join('') + (side ? '<span></span>' : '') : '') + ar.cells.map((r, y) => {
           const m = st[y].filter(v => v >= full).length, tw = ar.between && ar.between[y] && ar.between[y].some(Boolean);
-          return (X ? `<span class="ax">${y + 1}</span>` : '') + r.map((n, x) => one(n, x, y)).join('') + (side ? `<span class="gain">${ar.rowDice ? `<i class="dot" style="background:${dieOf(b, ar.rowDice[y]).color}"></i>` : ''}${gain(R[y])}${ar.rowPoints ? `<em>${m ? ar.rowPoints[m - 1] : 0}</em>` : ''}</span>` : '') +
+          return (X ? `<span class="ax">${y + 1}</span>` : '') + r.map((n, x) => one(n, x, y)).join('') + (side ? `<span class="gain">${ar.rowDice ? `<i class="dot" style="background:${dieOf(b, ar.rowDice[y]).color}"></i>` : ''}${gain(R[y], r.map((_, x) => [y, x]))}${ar.rowPoints ? `<b class="rpv ${m ? 'on' : ''}">${m ? ar.rowPoints[m - 1] : 0}</b>` : ''}</span>` : '') +
             (tw ? ar.between[y].map((B, x) => `<span class="tw">${st[y][x] && st[y + 1][x] ? '' : bo(b, B)}</span>`).join('') + (side ? '<span></span>' : '') : '');
         }).join('');
-        if (C.some(Boolean)) h += (X ? '<span></span>' : '') + ar.cells[0].map((_, x) => `<span class="gain">${gain(C[x])}</span>`).join('') + (side ? '<span></span>' : '');
+        if (C.some(Boolean)) h += (X ? '<span></span>' : '') + ar.cells[0].map((_, x) => `<span class="gain">${gain(C[x], ar.cells.map((_, y) => [y, x]))}</span>`).join('') + (side ? '<span></span>' : '');
         h += '</div>';
-        const ex = [D[0] && '↘\uFE0E ' + gain(D[0]), D[1] && '↗\uFE0E ' + gain(D[1])].filter(Boolean);
-        return (ar.countPoints ? scale(ar.countPoints, st.flat().filter(v => v >= full).length - ar.cells.flat().filter(c => c === 'x').length) : '') + (ar.rowPoints ? scale(ar.rowPoints, 0) : '') + h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
+        const ex = [D[0] && '↘\uFE0E ' + gain(D[0], ar.cells.map((_, k) => [k, k])), D[1] && '↗\uFE0E ' + gain(D[1], ar.cells.map((_, k) => [w - 1 - k, k]))].filter(Boolean);
+        return (ar.countPoints ? scale(ar.countPoints, st.flat().filter(v => v >= full).length - ar.cells.flat().filter(c => c === 'x').length) : '') + (ar.rowPoints ? perRow(ar.rowPoints, st.map(r => r.filter(v => v >= full).length)) : '') + h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
       },
       bridge(ar, st) {
         const S = ar.sides, idx = [...S[0].points.map((_, i) => [0, i]).reverse(), null, ...S[1].points.map((_, i) => [1, i])];

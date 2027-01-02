@@ -4,10 +4,10 @@ Die Story-Kampagne steht in [`kampagne/kampagne.json`](../kampagne/kampagne.json
 
 ## Namen der Figuren
 
-Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nur mit ihrer Kennung in geschweiften Klammern, zum Beispiel `"{pippa} winkt."` Die Kennungen links bleiben immer gleich, denn sie gehören zu den Zeichnungen. Ändern lässt sich nur der Name rechts.
+Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nur mit ihrer Kennung in geschweiften Klammern, zum Beispiel `"{ameise} winkt."` Die Kennungen links bleiben immer gleich, denn sie gehören zu den Zeichnungen. Ändern lässt sich nur der Name rechts.
 
 ```
-"names": { "pippa": "Pippa", "perli": "Perli" }
+"names": { "ameise": "Lilly", "blattlaus": "Perli" }
 ```
 
 ## Ein Kapitel
@@ -20,11 +20,11 @@ Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nu
 | `icon` | Zeichen auf der Karte: `hill`, `fog`, `leaf`, `stones`, `storm`, `wind`, `pond`, `rainbow`, `night`, `home` |
 | `map` | Platz auf der Waldkarte: `[x, y]`, x 40–320, y 50–510. Der Pfad folgt der Reihenfolge der Kapitel. |
 | `colors` | `background`, `panel`, `accent`, `text` als `#rrggbb` |
-| `mood` | Stimmung im Spiel: Liste aus `dust`, `fog`, `drip`, `rays`, `clouds` |
+| `mood` | Stimmung im Spiel: Liste aus `dust`, `fog`, `drip`, `rays`, `clouds`, `rain`, `gust` |
 | `goals` | Punkte für 1, 2 und 3 Sterne. Der erste Stern gewinnt das Kapitel. |
-| `opponents`, `level`, `beat` | freiwillig: Zahl der Computergegner (1–3), ihre Stärke (`easy` bis `expert`), und ob man sie auch schlagen muss (`true`) |
+| `opponents`, `level`, `beat` | freiwillig: Zahl der Computergegner (1–3), ihre Stärke (`easy` bis `expert`), und ob man sie auch schlagen muss (`true`, Gleichstand genügt) |
 | `help` | Hilfe nach 3 Niederlagen: `reroll`, `extra`, `return`, `shift` mit Anzahl, oder `null` für keine |
-| `intro` | neue Regeln vor dem ersten Spiel: Liste aus `{ "demo": …, "text": … }`. `demo` ist `pick`, `tray`, `row`, `up`, `reroll`, `collect`, `extra`, `skip` oder `free`. |
+| `intro` | neue Regeln vor dem ersten Spiel: Liste aus `{ "demo": …, "text": … }`. `demo` ist `pick`, `tray`, `row`, `up`, `reroll`, `collect`, `extra`, `skip`, `free`, `pairs`, `treasure`, `lanes` oder `shift`. |
 | `before`, `after` | Bilder vor und nach dem Kapitel |
 | `soon` | `true`: Kapitel erscheint auf der Karte, ist aber noch nicht spielbar. Dann genügen `id`, `name`, `icon`, `map`, `colors`. |
 
@@ -33,18 +33,18 @@ Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nu
 ```
 {
   "place": "hill", "fx": ["dust"],
-  "cast": [{ "who": "pippa", "x": 70, "y": 87, "size": 1.2, "mood": "happy", "do": "wave" }],
+  "cast": [{ "who": "ameise", "x": 70, "y": 87, "size": 1.2, "mood": "happy", "do": "wave" }],
   "props": [{ "what": "die", "x": 88, "y": 88, "value": 5 }],
   "text": "Höchstens ein bis zwei kurze Sätze."
 }
 ```
 
-- `place`: `hill` (Ameisenhaufen), `nest` (Kammer im Bau), `trail` (Waldweg), `fog` (Nebelwiese), `dew` (Tautropfen), `clearing` (Lichtung), `pasture` (Blattlausweide), `brook` (Bach, mit `"dark": true` kurz vor dem Gewitter)
-- `fx`: `dust`, `fog`, `drip`, `rays`, `clouds` (dunkle Wolken mit Blitz)
-- `who`: `pippa`, `broesel`, `perli`, `laus`, `emsa`, `toni`, `krabbel`
+- `place`: `hill` (Ameisenhaufen), `nest` (Kammer im Bau), `trail` (Waldweg), `fog` (Nebelwiese), `dew` (Tautropfen), `clearing` (Lichtung), `pasture` (Blattlausweide), `brook` (Bach, mit `"dark": true` kurz vor dem Gewitter), `stump` (Baumstumpf im Gewitter), `cave` (trocken im Stumpf), `sky` (hoch im Wind), `pond` (Teich)
+- `fx`: `dust`, `fog`, `drip`, `rays`, `clouds` (dunkle Wolken mit Blitz), `rain`, `gust` (Windböen)
+- `who`: `ameise`, `assel`, `blattlaus`, `laus`, `schnecke`, `emsa`, `toni`, `krabbel`
 - `mood`: `happy`, `worried`, `wow`, `sleepy`
 - `do`: `hop`, `walk`, `wave`, `cheer`, `shake` oder weglassen
-- `what`: `die`, `bundle`, `honey`, `earth`, `arrow`, `feelers`, `thought` (Gedankenblase, `show` nennt den Inhalt)
+- `what`: `die`, `bundle`, `honey`, `umbrella`, `flyleaf`, `splash`, `earth`, `arrow`, `feelers`, `thought` (Gedankenblase, `show` nennt den Inhalt)
 - `x` und `y` sind Prozent der Bildfläche, `y` ist die Stelle der Füße. `size` vergrößert, `flip: true` spiegelt, `back: true` stellt ein Requisit hinter die Figuren.
 
 ## Punkteziele finden

@@ -78,7 +78,7 @@ window.WKCampaign = function (ctx) {
       return `<g class="k-spot ${openNow ? '' : 'shut'} ${sel === c.id ? 'sel' : ''} ${i === now && openNow ? 'now' : ''}" data-k="spot" data-id="${c.id}" role="button" tabindex="0" aria-label="${esc(t)}" transform="translate(${c.map[0]} ${c.map[1]})"><circle r="40" fill="#000" opacity="0"/><circle class="ring" r="33" fill="none" stroke="${c.colors.accent}" stroke-width="3"/><circle r="28" fill="${c.colors.panel}" stroke="${openNow ? c.colors.accent : '#ffffff55'}" stroke-width="3.500"/><g ${openNow ? '' : 'opacity=".45"'}>${S.ICONS[c.icon] || S.ICONS.leaf}</g>${openNow ? '' : `<g transform="translate(20 -20)" color="#fff"><circle r="12" fill="#2a2a22" stroke="#ffffff88"/><g transform="scale(.62)">${S.ICONS.lock}</g></g>`}${openNow ? stars(o.stars, 0.95, 0, 39, 18) : ''}</g>`;
     }).join('');
     const h = L[now] && !L[now].soon ? L[now].map : (L[Math.max(0, now - 1)] || L[0]).map, side = h[0] > 180 ? -1 : 1;
-    return `<svg class="k-map" viewBox="0 0 360 560" role="group" aria-label="Waldkarte">${gd}<rect x="-700" y="-300" width="1760" height="1160" fill="${gu}"/>${blobs}${trees}${path}${spots}<g transform="translate(${h[0] + side * 52} ${h[1] + 26}) scale(${0.62 * -side} .62)" pointer-events="none"><g class="sz-breathe">${S.WHO.pippa('happy')}</g></g></svg>`;
+    return `<svg class="k-map" viewBox="0 0 360 560" role="group" aria-label="Waldkarte">${gd}<rect x="-700" y="-300" width="1760" height="1160" fill="${gu}"/>${blobs}${trees}${path}${spots}<g transform="translate(${h[0] + side * 52} ${h[1] + 26}) scale(${0.62 * -side} .62)" pointer-events="none"><g class="sz-breathe">${S.WHO.ameise('happy')}</g></g></svg>`;
   }
   function card() {
     const L = chapters(), i = L.findIndex(c => c.id === sel), c = L[i]; if (!c) return '';
@@ -87,13 +87,13 @@ window.WKCampaign = function (ctx) {
     if (i > now) return `<div class="k-card"><b>${i + 1} ${esc(say(c.name))}</b><p>Gewinne zuerst „${esc(say(L[i - 1].name))}“.</p></div>`;
     const seen = (o.seen & 1 && (c.before || []).length) || (o.stars && (c.after || []).length);
     return `<div class="k-card" style="--a:${c.colors.accent}"><div class="k-head"><b>${i + 1} ${esc(say(c.name))}</b>${starRow(o.stars)}</div>
-      <p>Ziel: <b>${c.goals[0]}</b> Punkte, mehr Sterne ab ${c.goals[1]} und ${c.goals[2]}.${o.best ? ` Bestwert: ${o.best}` : ''}</p>
+      <p>Ziel: <b>${c.goals[0]}</b> Punkte, mehr Sterne ab ${c.goals[1]} und ${c.goals[2]}.${c.beat ? ' Und du musst besser sein als der Gegner.' : ''}${o.best ? ` Bestwert: ${o.best}` : ''}</p>
       <div class="acts">${seen ? `<button class="btn" data-k="story" data-id="${c.id}">Geschichte</button>` : ''}<button class="btn go" data-k="play" data-id="${c.id}">${g && g.camp.id === c.id ? 'Weiterspielen' : o.stars ? 'Nochmal spielen' : 'Spielen'}</button></div></div>`;
   }
   function map(id) {
     ctx.leave(); paint(null); film = null; stopFilm(); document.body.dataset.k = 'map';
     if (!data) { app.className = ''; app.innerHTML = `<div class="home"><h1>Kampagne</h1><p>${errors.length ? errors.map(esc).join('<br>') : 'Lädt …'}</p><button class="btn" data-k="leave" style="flex:none">Startseite</button></div>`; if (!errors.length) sync().then(() => { if (document.body.dataset.k === 'map') map(id); }); return; }
-    const L = chapters(), n = openTo(); sel = id || sel || (L[Math.min(n, L.length - 1)].soon && n ? L[n - 1] : L[Math.min(n, L.length - 1)]).id;
+    const L = chapters(), n = openTo(), run = saved(); sel = id || sel || (run && run.camp.id) || (L[Math.min(n, L.length - 1)].soon && n ? L[n - 1] : L[Math.min(n, L.length - 1)]).id;
     app.className = ''; app.innerHTML = `<div class="k-view"><header class="k-top"><button class="btn sm" data-k="leave">‹ Start</button><h1>${esc(say(data.K.name || 'Kampagne'))}</h1><button class="btn sm" data-k="data" aria-label="Fortschritt: ${starSum()} von ${starMax()} Sternen">★ ${starSum()}/${starMax()}</button></header>${mapSvg()}<div class="k-cards" aria-live="polite">${card()}</div>${errors.length ? `<p class="fine">${errors.map(esc).join('<br>')}</p>` : ''}</div>`;
     app.scrollTop = 0;
   }
@@ -106,7 +106,7 @@ window.WKCampaign = function (ctx) {
     stopFilm();
     const d = document.createElement('div'); d.id = 'cine'; d.className = s.demos ? 'how' : ''; d.dataset.k = 'next'; d.style.cssText = `--bg:${C.background};--panel:${C.panel};--a:${C.accent};--t:${C.text}`;
     const dots = `<span class="dots" aria-hidden="true">${f.frames.map((_, i) => `<i class="${i === f.i ? 'on' : ''}"></i>`).join('')}</span>`;
-    d.innerHTML = s.demos ? `<div class="how-box"><h2>${esc(say(f.c.name))}</h2>${s.demos.map(x => `<div class="how-row">${(S.DEMOS[x.demo] || (() => ''))()}<p>${esc(say(x.text))}</p></div>`).join('')}<p class="how-goal">${starRow(1)}<span>Ziel: <b>${f.c.goals[0]} Punkte</b></span></p></div><div class="cap"><div class="cap-row"><span></span><button class="btn go" data-k="next">${f.last}</button></div></div>`
+    d.innerHTML = s.demos ? `<div class="how-box"><h2>${esc(say(f.c.name))}</h2>${s.demos.map(x => `<div class="how-row">${(S.DEMOS[x.demo] || (() => ''))()}<p>${esc(say(x.text))}</p></div>`).join('')}<p class="how-goal">${starRow(1)}<span>Ziel: <b>${f.c.goals[0]} Punkte</b>${f.c.beat ? ' und Platz 1' : ''}</span></p></div><div class="cap"><div class="cap-row"><span></span><button class="btn go" data-k="next">${f.last}</button></div></div>`
       : `<div class="pic">${S.picture(s)}</div><div class="cap"><p aria-live="polite">${esc(say(s.text))}</p><div class="cap-row"><button class="btn" data-k="skip">Überspringen</button>${dots}<button class="btn go" data-k="next">${end ? f.last : 'Weiter'}</button></div></div>`;
     document.body.append(d); const b = d.querySelector('.go'); if (b) b.focus({ preventScroll: true });
   }
@@ -133,7 +133,7 @@ window.WKCampaign = function (ctx) {
     enter(g);
   }
   function enter(g) { delete document.body.dataset.k; paint(chapter(g.camp.id)); ctx.playCamp(g); }
-  const rate = (g, t) => { const P = g.players.map(p => score(g.board, p).total); return (g.camp.beat && P.slice(1).some(x => x >= t)) ? 0 : g.camp.goals.filter(x => t >= x).length; };
+  const rate = (g, t) => { const P = g.players.map(p => score(g.board, p).total); return (g.camp.beat && P.slice(1).some(x => x > t)) ? 0 : g.camp.goals.filter(x => t >= x).length; };
   /* Zielleiste im Spiel: Füllstand und drei Sterne */
   function goal(g) {
     const t = score(g.board, g.players[0]).total, G = g.camp.goals, X = [[0, 0], [G[0], 52], [G[1], 74], [G[2], 95]]; // Sterne in festem Abstand, damit sie sich nie überdecken
@@ -144,7 +144,8 @@ window.WKCampaign = function (ctx) {
     const c = chapter(g.camp.id), t = score(g.board, g.players[0]).total, n = rate(g, t), o = of(c.id);
     if (!g.camp.counted) { g.camp.counted = true; save(GAME, null); put(c.id, n ? { stars: Math.max(o.stars, n), best: Math.max(o.best, t), lost: 0 } : { lost: o.lost + 1, best: Math.max(o.best, t) }); g.camp.newAfter = n && !(o.seen & 2); g.camp.more = n > o.stars && o.stars > 0; }
     const q = of(c.id), i = chapters().indexOf(c), nx = chapters()[i + 1], next = n && !(q.seen & 2 && !g.camp.newAfter);
-    open(`<div class="k-res">${starRow(n)}<h2>${n ? 'Kapitel geschafft!' : `Noch ${Math.max(1, g.camp.goals[0] - t)} ${g.camp.goals[0] - t === 1 ? 'Punkt' : 'Punkte'} gefehlt`}</h2><p><b>${t} Punkte</b>${n ? (n < 3 ? `, der nächste Stern kommt bei ${g.camp.goals[n]}` : ', alle Sterne geholt') : `, das Ziel ist ${g.camp.goals[0]}`}.</p>
+    const lead = g.camp.beat && t >= g.camp.goals[0] && !n ? g.players.slice(1).sort((a, b) => score(g.board, b).total - score(g.board, a).total)[0] : null;
+    open(`<div class="k-res">${starRow(n)}<h2>${n ? 'Kapitel geschafft!' : lead ? `${esc(lead.name)} war besser` : `Noch ${Math.max(1, g.camp.goals[0] - t)} ${g.camp.goals[0] - t === 1 ? 'Punkt' : 'Punkte'} gefehlt`}</h2><p><b>${t} Punkte</b>${n ? (n < 3 ? `, der nächste Stern kommt bei ${g.camp.goals[n]}` : ', alle Sterne geholt') : lead ? `, ${esc(lead.name)} hat ${score(g.board, lead).total}` : `, das Ziel ist ${g.camp.goals[0]}`}.${n && g.camp.beat ? ` ${esc(g.players[1].name)} hat ${score(g.board, g.players[1]).total}.` : ''}</p>
       <table>${g.board.areas.map(a => `<tr><td>${esc(a.name)}</td><td>${score(g.board, g.players[0]).areas[a.id]}</td></tr>`).join('')}</table>
       ${!n && q.lost >= 3 && c.help !== null ? `<p class="k-help">Kleine Hilfe gefällig? Dann startest du mit ${Object.entries(c.help || { reroll: 2 }).map(([k, v]) => `${v}× ${{ reroll: 'Nachwürfeln', extra: 'Extrawürfel', return: 'Rückholen', shift: 'Zahl ±1' }[k] || k}`).join(' und ')}.</p><button class="btn go" data-k="help" data-id="${c.id}">Mit Hilfe versuchen</button>` : ''}
       ${next ? `<button class="btn go" data-k="after" data-id="${c.id}">Weiter${nx && !nx.soon ? '' : ' in der Geschichte'}</button>` : ''}<button class="btn ${n || q.lost >= 3 ? '' : 'go'}" data-k="again" data-id="${c.id}">Nochmal</button><button class="btn" data-k="map">Zur Karte</button></div>`);

@@ -1,13 +1,14 @@
 {
   "format": "wuerfelameise-kampagne",
   "version": 1,
-  "name": "{pippa} und die Lehmerde",
+  "name": "{ameise} und die Lehmerde",
   "names": {
-    "pippa": "Pippa",
-    "perli": "Perli",
-    "broesel": "Brösel",
-    "flitz": "Flitz",
-    "glimm": "Glimm",
+    "ameise": "Lilly",
+    "blattlaus": "Perli",
+    "assel": "Brösel",
+    "schnecke": "Mirabell",
+    "wasserlaeufer": "Flitz",
+    "gluehwuermchen": "Glimm",
     "emsa": "Emsa",
     "toni": "Toni",
     "krabbel": "Krabbel"
@@ -26,33 +27,33 @@
       "intro": [
         {"demo": "pick", "text": "Würfeln, einen Würfel wählen, seine Zahl ankreuzen."},
         {"demo": "tray", "text": "Kleinere Würfel wandern aufs Tablett. Die sind erst mal weg."},
-        {"demo": "row", "text": "Je voller eine Reihe, desto mehr Punkte."}
+        {"demo": "row", "text": "Je mehr Kreuze in einer Reihe, desto mehr Punkte. Oben steht, wie viele."}
       ],
       "before": [
         {
           "place": "hill",
           "fx": ["dust"],
-          "cast": [{"who": "pippa", "x": 70, "y": 87, "size": 1.25, "do": "hop"}],
+          "cast": [{"who": "ameise", "x": 70, "y": 87, "size": 1.25, "do": "hop"}],
           "props": [{"what": "die", "x": 88, "y": 88, "size": 0.9, "value": 5}],
-          "text": "Ein goldener Morgen am Ameisenhaufen. {pippa} hat mal wieder nur Würfel im Kopf."
+          "text": "Ein goldener Morgen am Ameisenhaufen. {ameise} hat mal wieder nur Würfel im Kopf."
         },
         {
           "place": "nest",
           "fx": ["drip"],
-          "cast": [{"who": "broesel", "x": 29, "y": 84, "size": 0.95, "flip": true, "mood": "worried"}, {"who": "pippa", "x": 76, "y": 86, "size": 1.1, "mood": "wow"}],
-          "text": "„Es tropft!“, brummt {broesel}, der Baumeister. „Und bald kommt ein richtiges Unwetter.“"
+          "cast": [{"who": "assel", "x": 29, "y": 84, "size": 0.95, "flip": true, "mood": "worried"}, {"who": "ameise", "x": 76, "y": 86, "size": 1.1, "mood": "wow"}],
+          "text": "„Es tropft!“, brummt {assel}, der Baumeister. „Und bald kommt ein richtiges Unwetter.“"
         },
         {
           "place": "nest",
-          "cast": [{"who": "broesel", "x": 32, "y": 86, "size": 1, "flip": true}, {"who": "pippa", "x": 78, "y": 87, "size": 1.05}],
+          "cast": [{"who": "assel", "x": 32, "y": 86, "size": 1, "flip": true}, {"who": "ameise", "x": 78, "y": 87, "size": 1.05}],
           "props": [{"what": "thought", "show": "earth", "x": 55, "y": 50, "size": 1.25}],
           "text": "„Nur Lehmerde macht den Bau dicht. Die gibt es weit hinter dem Teich.“"
         },
         {
           "place": "hill",
           "fx": ["dust"],
-          "cast": [{"who": "pippa", "x": 72, "y": 88, "size": 1.4, "do": "wave"}],
-          "text": "„Ich hole sie!“, ruft {pippa}. Erst einmal packt sie Vorräte für den Weg."
+          "cast": [{"who": "ameise", "x": 72, "y": 88, "size": 1.4, "do": "wave"}],
+          "text": "„Ich hole sie!“, ruft {ameise}. Erst einmal packt sie Vorräte für den Weg."
         }
       ],
       "after": [
@@ -63,14 +64,14 @@
             {"who": "emsa", "x": 17, "y": 84, "size": 0.85, "do": "wave"},
             {"who": "toni", "x": 36, "y": 87, "size": 0.85, "do": "wave"},
             {"who": "krabbel", "x": 54, "y": 85, "size": 0.85, "do": "wave"},
-            {"who": "pippa", "x": 80, "y": 90, "size": 1.15}
+            {"who": "ameise", "x": 80, "y": 90, "size": 1.15}
           ],
           "text": "Das Bündel ist voll. {emsa}, {toni} und {krabbel} winken zum Abschied."
         },
         {
           "place": "trail",
           "fx": ["dust"],
-          "cast": [{"who": "pippa", "x": 50, "y": 86, "size": 1.15, "do": "walk"}],
+          "cast": [{"who": "ameise", "x": 50, "y": 86, "size": 1.15, "do": "walk"}],
           "props": [{"what": "bundle", "x": 70, "y": 87, "size": 0.7}],
           "text": "Dann geht es los, immer tiefer in den Wald. Zwischen den Stämmen wird es neblig."
         }
@@ -94,19 +95,19 @@
         {
           "place": "fog",
           "fx": ["fog"],
-          "cast": [{"who": "pippa", "x": 46, "y": 88, "size": 1.2, "mood": "worried"}],
-          "text": "So dichter Nebel! {pippa} sieht kaum noch ihre eigenen Fühler."
+          "cast": [{"who": "ameise", "x": 46, "y": 88, "size": 1.2, "mood": "worried"}],
+          "text": "So dichter Nebel! {ameise} sieht kaum noch ihre eigenen Fühler."
         },
         {
           "place": "dew",
-          "cast": [{"who": "pippa", "x": 30, "y": 96, "size": 1, "mood": "wow"}],
+          "cast": [{"who": "ameise", "x": 30, "y": 96, "size": 1, "mood": "wow"}],
           "props": [{"what": "arrow", "x": 40, "y": 48, "size": 1}],
           "text": "Da glitzert etwas. Die Tautropfen werden größer und größer, wie eine Spur!"
         },
         {
           "place": "fog",
           "fx": ["fog"],
-          "cast": [{"who": "pippa", "x": 54, "y": 88, "size": 1.2, "do": "walk"}],
+          "cast": [{"who": "ameise", "x": 54, "y": 88, "size": 1.2, "do": "walk"}],
           "text": "„Immer den größeren Tropfen nach“, murmelt sie und stapft los."
         }
       ],
@@ -114,13 +115,13 @@
         {
           "place": "clearing",
           "fx": ["rays", "dust"],
-          "cast": [{"who": "pippa", "x": 32, "y": 88, "size": 1.25, "do": "cheer"}],
+          "cast": [{"who": "ameise", "x": 32, "y": 88, "size": 1.25, "do": "cheer"}],
           "text": "Der letzte Tropfen, und die Sonne bricht durch. Geschafft!"
         },
         {
           "place": "clearing",
           "fx": ["dust"],
-          "cast": [{"who": "pippa", "x": 28, "y": 89, "size": 1.2, "mood": "wow"}],
+          "cast": [{"who": "ameise", "x": 28, "y": 89, "size": 1.2, "mood": "wow"}],
           "props": [{"what": "feelers", "x": 72, "y": 58, "size": 1.1, "back": true}],
           "text": "Hinter dem großen Blatt kichert jemand. Wer ist das?"
         }
@@ -143,8 +144,8 @@
         {
           "place": "clearing",
           "fx": ["dust"],
-          "cast": [{"who": "perli", "x": 66, "y": 88, "size": 1.25, "do": "hop"}, {"who": "pippa", "x": 28, "y": 89, "size": 1.15, "mood": "wow"}],
-          "text": "„Hihi, erwischt!“ Eine kleine Blattlaus kugelt hervor. „Ich bin {perli}!“"
+          "cast": [{"who": "blattlaus", "x": 66, "y": 88, "size": 1.25, "do": "hop"}, {"who": "ameise", "x": 28, "y": 89, "size": 1.15, "mood": "wow"}],
+          "text": "„Hihi, erwischt!“ Eine kleine Blattlaus kugelt hervor. „Ich bin {blattlaus}!“"
         },
         {
           "place": "pasture",
@@ -152,14 +153,14 @@
           "cast": [
             {"who": "laus", "x": 70, "y": 62, "size": 0.8},
             {"who": "laus", "x": 47, "y": 72, "size": 0.9, "mood": "worried"},
-            {"who": "perli", "x": 74, "y": 78, "size": 1, "mood": "worried"},
-            {"who": "pippa", "x": 22, "y": 89, "size": 1.05}
+            {"who": "blattlaus", "x": 74, "y": 78, "size": 1, "mood": "worried"},
+            {"who": "ameise", "x": 22, "y": 89, "size": 1.05}
           ],
           "text": "Auf der Blattlausweide ist Aufregung: Überall liegen Honigtropfen verstreut."
         },
         {
           "place": "pasture",
-          "cast": [{"who": "perli", "x": 62, "y": 78, "size": 1.2, "do": "hop"}, {"who": "pippa", "x": 24, "y": 88, "size": 1.15}],
+          "cast": [{"who": "blattlaus", "x": 62, "y": 78, "size": 1.2, "do": "hop"}, {"who": "ameise", "x": 24, "y": 88, "size": 1.15}],
           "props": [{"what": "honey", "x": 80, "y": 86, "size": 0.9}],
           "text": "„Hilfst du sammeln? Von jeder Sorte zwei, dann ist der Topf voll.“"
         }
@@ -171,7 +172,7 @@
           "cast": [
             {"who": "laus", "x": 72, "y": 62, "size": 0.8, "do": "hop"},
             {"who": "laus", "x": 48, "y": 70, "size": 0.9, "do": "hop"},
-            {"who": "pippa", "x": 24, "y": 88, "size": 1.15, "do": "cheer"}
+            {"who": "ameise", "x": 24, "y": 88, "size": 1.15, "do": "cheer"}
           ],
           "props": [{"what": "honey", "x": 60, "y": 87, "size": 1}, {"what": "honey", "x": 80, "y": 83, "size": 0.85}],
           "text": "Alle Töpfe sind voll! Zum Dank gibt es Honigtau für unterwegs."
@@ -179,8 +180,8 @@
         {
           "place": "trail",
           "fx": ["dust"],
-          "cast": [{"who": "pippa", "x": 42, "y": 87, "size": 1.15, "do": "walk"}, {"who": "perli", "x": 68, "y": 88, "size": 0.95, "do": "walk"}],
-          "text": "„Darf ich mitkommen?“, fragt {perli}. Zu zweit wandert es sich gleich viel leichter."
+          "cast": [{"who": "ameise", "x": 42, "y": 87, "size": 1.15, "do": "walk"}, {"who": "blattlaus", "x": 68, "y": 88, "size": 0.95, "do": "walk"}],
+          "text": "„Darf ich mitkommen?“, fragt {blattlaus}. Zu zweit wandert es sich gleich viel leichter."
         }
       ],
       "map": [100, 300]
@@ -201,27 +202,27 @@
       "before": [
         {
           "place": "brook",
-          "cast": [{"who": "pippa", "x": 30, "y": 93, "size": 1.05, "mood": "worried"}, {"who": "perli", "x": 62, "y": 95, "size": 0.95, "mood": "worried"}],
+          "cast": [{"who": "ameise", "x": 30, "y": 93, "size": 1.05, "mood": "worried"}, {"who": "blattlaus", "x": 62, "y": 95, "size": 0.95, "mood": "worried"}],
           "text": "Ein Bach versperrt den Weg. Das Wasser gluckst und gurgelt."
         },
         {
           "place": "brook",
-          "cast": [{"who": "pippa", "x": 30, "y": 93, "size": 1.05}, {"who": "perli", "x": 59, "y": 76, "size": 0.95, "do": "hop"}],
-          "text": "„Über die Steine!“, ruft {perli}. „Aber nur vorwärts, zurück ist es zu rutschig.“"
+          "cast": [{"who": "ameise", "x": 30, "y": 93, "size": 1.05}, {"who": "blattlaus", "x": 59, "y": 76, "size": 0.95, "do": "hop"}],
+          "text": "„Über die Steine!“, ruft {blattlaus}. „Aber nur vorwärts, zurück ist es zu rutschig.“"
         }
       ],
       "after": [
         {
           "place": "brook",
           "fx": ["dust"],
-          "cast": [{"who": "perli", "x": 59, "y": 57.5, "size": 0.7, "do": "hop"}, {"who": "pippa", "x": 81, "y": 52, "size": 0.6, "do": "cheer"}],
+          "cast": [{"who": "blattlaus", "x": 59, "y": 57.5, "size": 0.7, "do": "hop"}, {"who": "ameise", "x": 81, "y": 52, "size": 0.6, "do": "cheer"}],
           "text": "Hopp, hopp, hopp! Trocken am anderen Ufer."
         },
         {
           "place": "brook",
           "dark": true,
           "fx": ["clouds"],
-          "cast": [{"who": "pippa", "x": 32, "y": 93, "size": 1.1, "mood": "wow"}, {"who": "perli", "x": 64, "y": 95, "size": 0.95, "mood": "worried"}],
+          "cast": [{"who": "ameise", "x": 32, "y": 93, "size": 1.1, "mood": "wow"}, {"who": "blattlaus", "x": 64, "y": 95, "size": 0.95, "mood": "worried"}],
           "text": "Plötzlich wird es dunkel. In der Ferne grummelt es."
         }
       ],
@@ -232,16 +233,113 @@
       "name": "Gewitter",
       "icon": "storm",
       "colors": {"background": "#45424d", "panel": "#1a1719", "accent": "#cbb9f5", "text": "#eeecf5"},
-      "soon": true,
-      "map": [86, 108]
+      "map": [86, 108],
+      "sheet": "5-gewitter.json",
+      "mood": ["rain"],
+      "goals": [54, 89, 104],
+      "opponents": 1,
+      "level": "easy",
+      "beat": true,
+      "help": {"extra": 1, "reroll": 2},
+      "intro": [
+        {"demo": "pairs", "text": "Neu: Paare. Je weiter die zwei Zahlen auseinanderliegen, desto mehr Punkte."},
+        {"demo": "treasure", "text": "Jeder Schatz bringt 2 Punkte für jeden Bereich, in dem du mindestens 10 hast."}
+      ],
+      "before": [
+        {
+          "place": "stump",
+          "fx": ["rain", "clouds"],
+          "cast": [
+            {"who": "schnecke", "x": 70, "y": 89, "size": 1.15},
+            {"who": "ameise", "x": 26, "y": 90, "size": 1.05, "mood": "worried"},
+            {"who": "blattlaus", "x": 45, "y": 93, "size": 0.8, "mood": "worried"}
+          ],
+          "props": [{"what": "umbrella", "x": 33, "y": 88, "size": 1.05}],
+          "text": "Blitz und Donner! „Kommt näher, ihr Tropfnasen“, sagt Schnecke {schnecke}. „Der Baumstumpf ist trocken.“"
+        },
+        {
+          "place": "stump",
+          "fx": ["rain"],
+          "cast": [
+            {"who": "laus", "x": 30, "y": 87, "size": 0.7, "do": "hop"},
+            {"who": "laus", "x": 47, "y": 91, "size": 0.8, "do": "hop", "mood": "worried"},
+            {"who": "emsa", "x": 74, "y": 91, "size": 1.15, "do": "wave"}
+          ],
+          "text": "Da kommt {emsa} angerannt. „Alle Blattläuse schnell ins Trockene!“"
+        },
+        {
+          "place": "stump",
+          "fx": ["rain"],
+          "cast": [{"who": "ameise", "x": 30, "y": 91, "size": 1.15}, {"who": "emsa", "x": 72, "y": 91, "size": 1.15, "do": "hop", "flip": true}],
+          "text": "„Wetten, ich rette mehr als du?“, ruft {emsa}. {ameise} grinst. Die Wette gilt!"
+        }
+      ],
+      "after": [
+        {
+          "place": "cave",
+          "fx": ["dust"],
+          "cast": [
+            {"who": "laus", "x": 24, "y": 79, "size": 0.65},
+            {"who": "laus", "x": 82, "y": 80, "size": 0.7},
+            {"who": "blattlaus", "x": 64, "y": 91, "size": 0.9, "do": "hop"},
+            {"who": "emsa", "x": 48, "y": 84, "size": 0.95},
+            {"who": "ameise", "x": 26, "y": 92, "size": 1.15, "do": "cheer"}
+          ],
+          "text": "Alle sind im Trockenen, und {ameise} hat die Nase vorn. {emsa} lacht: „Nächstes Mal gewinne ich!“"
+        },
+        {
+          "place": "sky",
+          "fx": ["gust"],
+          "cast": [{"who": "ameise", "x": 34, "y": 90, "size": 1.05, "mood": "wow"}, {"who": "blattlaus", "x": 64, "y": 92, "size": 0.9, "mood": "worried"}],
+          "text": "Der Regen hört auf. Dafür pfeift jetzt der Wind, und zwar gewaltig."
+        }
+      ]
     },
     {
       "id": "wind",
       "name": "Im Wind",
       "icon": "wind",
       "colors": {"background": "#33505d", "panel": "#13232b", "accent": "#a6cf45", "text": "#edf5f8"},
-      "soon": true,
-      "map": [180, 62]
+      "map": [180, 62],
+      "sheet": "6-wind.json",
+      "mood": ["gust"],
+      "goals": [78, 104, 118],
+      "help": {"shift": 2, "reroll": 1},
+      "intro": [
+        {"demo": "lanes", "text": "Neu: mehrere Zeilen. Du wählst jedes Mal selbst, welche Zeile du weiterfüllst."},
+        {"demo": "shift", "text": "Mit ±1 änderst du die Zahl eines Würfels vom Tablett um eins, hoch oder runter."}
+      ],
+      "before": [
+        {
+          "place": "sky",
+          "fx": ["gust"],
+          "props": [{"what": "flyleaf", "x": 52, "y": 70, "size": 1, "back": true}],
+          "cast": [{"who": "ameise", "x": 40, "y": 68, "size": 0.95, "mood": "wow", "do": "hop"}, {"who": "blattlaus", "x": 66, "y": 66.5, "size": 0.8, "mood": "wow", "do": "hop"}],
+          "text": "Eine Böe packt das Blatt, auf dem die beiden sitzen. Huiii!"
+        },
+        {
+          "place": "sky",
+          "fx": ["gust"],
+          "props": [{"what": "flyleaf", "x": 50, "y": 54, "size": 1.1, "back": true}],
+          "cast": [{"who": "ameise", "x": 36, "y": 52, "size": 1.05}, {"who": "blattlaus", "x": 66, "y": 50, "size": 0.85, "mood": "worried"}],
+          "text": "Mal hoch, mal tief! „Keine Angst“, ruft {ameise}, „ich lerne gerade, wie man lenkt.“"
+        }
+      ],
+      "after": [
+        {
+          "place": "sky",
+          "fx": ["gust"],
+          "props": [{"what": "flyleaf", "x": 50, "y": 62, "size": 1.1, "back": true}],
+          "cast": [{"who": "ameise", "x": 36, "y": 60, "size": 1.05, "do": "cheer"}, {"who": "blattlaus", "x": 66, "y": 58, "size": 0.85, "do": "hop"}],
+          "text": "Jetzt fliegt das Blatt genau dahin, wo es soll. Fast jedenfalls."
+        },
+        {
+          "place": "pond",
+          "cast": [{"who": "ameise", "x": 31, "y": 77.5, "size": 1.05, "mood": "wow"}, {"who": "blattlaus", "x": 70, "y": 80, "size": 0.75, "mood": "worried"}],
+          "props": [{"what": "splash", "x": 70, "y": 80, "size": 1}],
+          "text": "Platsch! Sie landen mitten im Teich, und {blattlaus} plumpst ins Wasser. „Hilfe!“"
+        }
+      ]
     },
     {
       "id": "teich",
