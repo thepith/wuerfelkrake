@@ -1,6 +1,6 @@
 # Würfelameise
 
-**▶ Spielen: https://thepith.github.io/wuerfelkrake/**
+**▶ Spielen: https://thepith.github.io/wuerfelameise/**
 
 Eigenständiges Würfelspiel mit Ameise: allein oder gegen 1–3 Computergegner. Würfel wählen, Felder ankreuzen, Kombos auslösen. Offline spielbar als Web-App.
 
