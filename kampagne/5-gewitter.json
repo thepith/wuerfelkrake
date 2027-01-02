@@ -48,6 +48,16 @@
       "between": [null, "reroll", null, "free:laeuse", null, "treasure", null, "extra"]
     },
     {"id": "blitz", "name": "Blitz und Donner", "die": "blau", "type": "pairs", "length": 4, "factor": 2, "bonus": ["reroll", "free:pfuetzen", "treasure", "extra"]},
-    {"id": "stumpf", "name": "Baumstumpf", "die": "lila", "type": "row", "length": 6, "rule": "up", "score": "sum", "bonus": [null, "reroll", null, "treasure", null, null]}
+    {
+      "id": "stumpf",
+      "name": "Baumstumpf",
+      "die": "lila",
+      "type": "row",
+      "length": 6,
+      "rule": "up",
+      "score": "sum",
+      "bonus": [null, "reroll", null, "treasure", null, null],
+      "resetAfter": 6
+    }
   ]
 }

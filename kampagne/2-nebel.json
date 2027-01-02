@@ -27,7 +27,8 @@
       "rule": "up",
       "score": "count",
       "points": [1, 3, 6, 10, 15, 21],
-      "bonus": [null, "reroll", null, null, null, null]
+      "bonus": [null, "reroll", null, null, null, null],
+      "resetAfter": 6
     },
     {
       "id": "spur",
@@ -38,8 +39,19 @@
       "rule": "up",
       "score": "count",
       "points": [1, 3, 6, 10, 15, 21],
-      "bonus": [null, null, "reroll", null, null, null]
+      "bonus": [null, null, "reroll", null, null, null],
+      "resetAfter": 6
     },
-    {"id": "nebel", "name": "Nebelpfad", "die": "lila", "type": "row", "length": 5, "rule": "up", "score": "sum", "bonus": [null, "reroll", null, null, null]}
+    {
+      "id": "nebel",
+      "name": "Nebelpfad",
+      "die": "lila",
+      "type": "row",
+      "length": 5,
+      "rule": "up",
+      "score": "sum",
+      "bonus": [null, "reroll", null, null, null],
+      "resetAfter": 6
+    }
   ]
 }

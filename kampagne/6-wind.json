@@ -61,7 +61,8 @@
       "rule": "up",
       "score": "count",
       "points": [1, 3, 6, 10, 15, 21, 28],
-      "bonus": [null, "shift", null, "free:wirbel", null, "extra", null]
+      "bonus": [null, "shift", null, "free:wirbel", null, "extra", null],
+      "resetAfter": 6
     }
   ]
 }

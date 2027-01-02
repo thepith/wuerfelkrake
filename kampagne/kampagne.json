@@ -85,10 +85,10 @@
       "map": [56, 396],
       "colors": {"background": "#34463f", "panel": "#141f1b", "accent": "#d3cbf5", "text": "#eff4ef"},
       "mood": ["fog"],
-      "goals": [39, 49, 56],
+      "goals": [41, 52, 60],
       "help": {"reroll": 2},
       "intro": [
-        {"demo": "up", "text": "Neu: Diese Reihen steigen. Jede Zahl muss gleich hoch oder höher sein."},
+        {"demo": "up", "text": "Neu: Diese Reihen steigen, gleich hoch oder höher. Nach einer 6 geht es wieder von vorn los."},
         {"demo": "reroll", "text": "Pech gehabt? Mit Nachwürfeln rollen alle freien Würfel noch einmal."}
       ],
       "before": [
@@ -134,7 +134,7 @@
       "icon": "leaf",
       "colors": {"background": "#2c5a17", "panel": "#11280b", "accent": "#cfe03a", "text": "#f6f5dc"},
       "mood": ["dust"],
-      "goals": [55, 72, 80],
+      "goals": [61, 76, 84],
       "help": {"extra": 1, "reroll": 1},
       "intro": [
         {"demo": "collect", "text": "Neu: die Sammlung. Jede Zahl ist erst voll, wenn du sie zweimal gewählt hast."},
@@ -193,7 +193,7 @@
       "icon": "stones",
       "colors": {"background": "#2f5654", "panel": "#102422", "accent": "#9fe0d0", "text": "#eefaf5"},
       "mood": ["dust"],
-      "goals": [58, 76, 84],
+      "goals": [58, 80, 88],
       "help": {"extra": 1, "reroll": 1},
       "intro": [
         {"demo": "skip", "text": "Neu: die Sprungreihe. Du darfst Steine überspringen, aber nie zurück."},
@@ -236,7 +236,7 @@
       "map": [86, 108],
       "sheet": "5-gewitter.json",
       "mood": ["rain"],
-      "goals": [54, 89, 104],
+      "goals": [59, 92, 107],
       "opponents": 1,
       "level": "easy",
       "beat": true,
@@ -303,7 +303,7 @@
       "map": [180, 62],
       "sheet": "6-wind.json",
       "mood": ["gust"],
-      "goals": [78, 104, 118],
+      "goals": [77, 106, 122],
       "help": {"shift": 2, "reroll": 1},
       "intro": [
         {"demo": "lanes", "text": "Neu: mehrere Zeilen. Du wählst jedes Mal selbst, welche Zeile du weiterfüllst."},
