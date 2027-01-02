@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 17; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 17:23'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 18; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 18:13'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp', TON = 'wuerfelkrake-ton', FOLLOW = 'wuerfelkrake-folgen';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -61,7 +61,7 @@
     <ellipse cx="160" cy="216" rx="42" ry="54" fill="#a94a2b"/><path d="M122 200q38 16 76 0M120 226q40 16 80 0" fill="none" stroke="#8a3b22" stroke-width="5" stroke-linecap="round"/><ellipse cx="160" cy="144" rx="25" ry="27" fill="#b8502e"/>
     <ellipse cx="160" cy="78" rx="52" ry="44" fill="#c65b35"/><ellipse cx="132" cy="50" rx="11" ry="6" fill="#dc7d57" transform="rotate(-35 132 50)"/>
     <circle cx="140" cy="74" r="15" fill="#fff"/><circle cx="180" cy="74" r="15" fill="#fff"/><circle cx="143" cy="77" r="7.5" fill="#1f2a17"/><circle cx="177" cy="77" r="7.5" fill="#1f2a17"/><path d="M145 102q15 12 30 0" fill="none" stroke="#1f2a17" stroke-width="5" stroke-linecap="round"/>
-    ${[['#f0695a', 28, 66, 5], ['#8b7be0', 248, 66, 3], ['#f2b03d', 14, 146, 4], ['#35b3cf', 262, 146, 6], ['#5cb85a', 46, 228, 2], ['#fbf7ee', 230, 228, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
+    ${[['#f08a3c', 28, 66, 5], ['#9a6fdc', 248, 66, 3], ['#f4cf3a', 14, 146, 4], ['#4a90e2', 262, 146, 6], ['#52b45a', 46, 228, 2], ['#fbf7ee', 230, 228, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
   const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.5 7.5 8 12 12 4 16 12 21.5 7.5 20 19Z" fill="#ffd45e" stroke="#8a5a00" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15.4" r="1.5" fill="#c0392b"/></svg>' };
   const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Königin' };
   const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };

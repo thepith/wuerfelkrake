@@ -205,7 +205,7 @@ window.WKEditor = function (ctx) {
     del(d) { const o = load(KEYS.SHEETS, {}); delete o[d.id]; save(KEYS.SHEETS, o); close(); list(); },
     new() {
       if (load(DRAFT, null)) return E.conflict();
-      edit({ format: FORMAT, version: 1, id: freeId('blatt'), name: 'Mein Blatt', dice: ['Rot', 'Gelb', 'Grün', 'Türkis', 'Lila', 'Weiß'].map((n, i) => ({ id: 'w' + (i + 1), name: n, color: RIFF.dice[i].color, ...(i === 5 ? { wild: true } : {}) })), rounds: { 1: 6, 2: 6, 3: 5, 4: 5 }, gifts: [null, null, null, null, null, null], treasure: { points: 2, min: 12 }, areas: [newArea('grid', { id: 'b1', name: 'Bereich 1', die: 'w1' })] }); keep();
+      edit({ format: FORMAT, version: 1, id: freeId('blatt'), name: 'Mein Blatt', dice: ['Orange', 'Gelb', 'Grün', 'Blau', 'Lila', 'Weiß'].map((n, i) => ({ id: 'w' + (i + 1), name: n, color: RIFF.dice[i].color, ...(i === 5 ? { wild: true } : {}) })), rounds: { 1: 6, 2: 6, 3: 5, 4: 5 }, gifts: [null, null, null, null, null, null], treasure: { points: 2, min: 12 }, areas: [newArea('grid', { id: 'b1', name: 'Bereich 1', die: 'w1' })] }); keep();
     },
     resume() { edit(load(DRAFT, null)); }, drop() { save(DRAFT, null); list(); },
     save() {

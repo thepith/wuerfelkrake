@@ -113,4 +113,8 @@ t('PDF: für alle Blätter erzeugbar, nur ASCII, Verweise stimmen', () => {
   const P = require('../pdf.js'), D = __dirname + '/../blaetter/', L = [W.RIFF, ...fs.readdirSync(D).filter(f => f.endsWith('.json') && f !== 'index.json').map(f => JSON.parse(fs.readFileSync(D + f, 'utf8')))];
   for (const b of L) for (const k of [1, 2]) { const s = P.make(b, k); assert(/^[\x00-\x7f]*$/.test(s)); assert(!/NaN|undefined|null/.test(s)); const x = +s.match(/startxref\n(\d+)/)[1]; assert.equal(s.slice(x, x + 4), 'xref'); [...s.slice(x).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert(s.slice(+m[1]).startsWith(i + 1 + ' 0 obj'))); }
 });
+t('Eingebautes Blatt und Wiese nutzen die Standardfarben', () => {
+  const S = ['#4a90e2', '#52b45a', '#9a6fdc', '#f08a3c', '#f4cf3a', '#fbf7ee'];
+  for (const b of [W.RIFF, JSON.parse(fs.readFileSync(__dirname + '/../blaetter/brandung.json', 'utf8'))]) assert.deepEqual(b.dice.map(d => d.color).sort(), S);
+});
 console.log(n, 'Tests bestanden');

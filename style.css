@@ -192,3 +192,5 @@ body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px
 .sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sets .opt{flex-direction:column;justify-content:center;gap:5px;margin:0;padding:7px 4px;text-align:center;font-size:14px;font-weight:700}.sets .opt span{flex:none}
 .home>svg{flex:0 1 auto;min-height:90px}.home>:not(svg){flex:none}
 .home{min-height:0}
+/* gelbe Würfel brauchen Abstand zum gelben Rahmen */
+.die.sel,.die.aim{box-shadow:0 0 0 2px #1f2a17,0 0 0 5px var(--sun)}@keyframes aim{to{transform:translateY(-5px) scale(1.14);box-shadow:0 0 0 2px #1f2a17,0 0 0 6px var(--sun),0 0 16px 7px var(--sun)}}

@@ -9,9 +9,9 @@
   const RIFF = {
     format: FORMAT, version: 1, id: 'riff', name: 'Waldboden',
     dice: [
-      { id: 'koralle', name: 'Beere', color: '#f0695a' }, { id: 'muschel', name: 'Honig', color: '#f2b03d' },
-      { id: 'tang', name: 'Moos', color: '#5cb85a' }, { id: 'krebs', name: 'Tau', color: '#35b3cf' },
-      { id: 'tinte', name: 'Veilchen', color: '#8b7be0' }, { id: 'perle', name: 'Zucker', color: '#fbf7ee', wild: true }
+      { id: 'koralle', name: 'Ahorn', color: '#f08a3c' }, { id: 'muschel', name: 'Honig', color: '#f4cf3a' },
+      { id: 'tang', name: 'Moos', color: '#52b45a' }, { id: 'krebs', name: 'Tau', color: '#4a90e2' },
+      { id: 'tinte', name: 'Veilchen', color: '#9a6fdc' }, { id: 'perle', name: 'Zucker', color: '#fbf7ee', wild: true }
     ],
     rounds: { 1: 6, 2: 6, 3: 5, 4: 5 },
     gifts: ['reroll', 'extra', 'reroll', 'free:*', 'extra', null],

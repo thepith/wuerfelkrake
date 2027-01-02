@@ -83,6 +83,17 @@ Diese Seite beschreibt Version 1 des Formats.
 
 Es sind immer sechsseitige Würfel. Mehrere Joker sind erlaubt, gar keiner auch.
 
+**Standardfarben:** Alle Blätter benutzen dieselben sechs Farben, außer ein Blatt hat einen besonderen Kniff, der andere verlangt. So passen auch gedruckte Blätter zu einem üblichen Würfelsatz. Neue Blätter im Editor beginnen damit.
+
+| Farbe | `color` |
+|---|---|
+| Orange | `"#f08a3c"` |
+| Gelb | `"#f4cf3a"` |
+| Grün | `"#52b45a"` |
+| Blau | `"#4a90e2"` |
+| Lila | `"#9a6fdc"` |
+| Weiß (Joker) | `"#fbf7ee"` |
+
 ## 5. Runden und Geschenke
 
 `rounds` nennt die Rundenzahl (1–12) für 1, 2, 3 und 4 Spieler. Der Mensch zählt mit, `"1"` ist also das Spiel allein.

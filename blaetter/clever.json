@@ -4,11 +4,11 @@
   "id": "blatt",
   "name": "Clever",
   "dice": [
-    {"id": "w1", "name": "Rot", "color": "#f0695a"},
-    {"id": "w2", "name": "Gelb", "color": "#f2b03d"},
-    {"id": "w3", "name": "Grün", "color": "#5cb85a"},
-    {"id": "w4", "name": "Türkis", "color": "#35b3cf"},
-    {"id": "w5", "name": "Lila", "color": "#8b7be0"},
+    {"id": "w1", "name": "Orange", "color": "#f08a3c"},
+    {"id": "w2", "name": "Gelb", "color": "#f4cf3a"},
+    {"id": "w3", "name": "Grün", "color": "#52b45a"},
+    {"id": "w4", "name": "Blau", "color": "#4a90e2"},
+    {"id": "w5", "name": "Lila", "color": "#9a6fdc"},
     {"id": "w6", "name": "Weiß", "color": "#fbf7ee", "wild": true}
   ],
   "rounds": {"1": 6, "2": 6, "3": 5, "4": 4},
@@ -50,7 +50,7 @@
     },
     {
       "id": "b4",
-      "name": "Rot",
+      "name": "Orange",
       "die": "w1",
       "type": "row",
       "length": 11,

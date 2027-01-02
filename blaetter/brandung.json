@@ -4,12 +4,12 @@
   "id": "brandung",
   "name": "Wiese",
   "dice": [
-    { "id": "rot", "name": "Mohn", "color": "#e8745f" },
-    { "id": "gold", "name": "Pollen", "color": "#e6bd57" },
-    { "id": "mint", "name": "Klee", "color": "#6fcfae" },
-    { "id": "blau", "name": "Kornblume", "color": "#4d9de0" },
-    { "id": "grau", "name": "Kiesel", "color": "#a9b4bd" },
-    { "id": "schaum", "name": "Pusteblume", "color": "#ffffff", "wild": true }
+    { "id": "rot", "name": "Ringelblume", "color": "#f08a3c" },
+    { "id": "gold", "name": "Pollen", "color": "#f4cf3a" },
+    { "id": "mint", "name": "Klee", "color": "#52b45a" },
+    { "id": "blau", "name": "Kornblume", "color": "#4a90e2" },
+    { "id": "grau", "name": "Lavendel", "color": "#9a6fdc" },
+    { "id": "schaum", "name": "Pusteblume", "color": "#fbf7ee", "wild": true }
   ],
   "rounds": { "1": 6, "2": 6, "3": 5, "4": 5 },
   "gifts": {
@@ -22,7 +22,7 @@
   "trayFallback": true,
   "areas": [
     {
-      "id": "sterne", "name": "Mohnfeld", "die": "rot", "type": "grid", "half": true,
+      "id": "sterne", "name": "Ringelblumen", "die": "rot", "type": "grid", "half": true,
       "cells": [[2, 5, 1], [6, "x", 3], [4, 1, 5]],
       "rows": [{ "points": 7 }, { "points": 7 }, { "points": 7, "bonus": "extra" }],
       "columns": [{ "bonus": "reroll" }, { "bonus": "free:kiesel:5" }, { "bonus": "treasure" }],
@@ -47,7 +47,7 @@
       "bonus": [null, "reroll", null, "free:burgen", null, "weakest", "extra"]
     },
     {
-      "id": "kiesel", "name": "Kieselweg", "die": "grau", "type": "row", "length": 8,
+      "id": "kiesel", "name": "Lavendelweg", "die": "grau", "type": "row", "length": 8,
       "factor": [1, 1, 2, 1, 1, 2, 1, 3], "score": "sum",
       "bonus": [null, null, "reroll", null, "free:burgen", null, "extra", null]
     }
