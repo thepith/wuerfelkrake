@@ -6,5 +6,6 @@ Eigene Spielblätter lassen sich in der App bauen und als JSON speichern und lad
 - `game.js`: Regeln, Blattprüfung, Standardblatt „Riff“ und Computergegner
 - `app.js`, `style.css`: Spieloberfläche
 - `editor.js`: Blätter verwalten, bearbeiten, laden und speichern
+- `tutor.js`: Lektionen mit Übungsstellungen auf dem gewählten Blatt
 - `sw.js`: Offline-Betrieb, bei Änderungen `VERSION` erhöhen
 - `node test/regeln.js`: prüft alle Mechaniken, `node test/sim.js 300 [Blatt.json]`: Testpartien

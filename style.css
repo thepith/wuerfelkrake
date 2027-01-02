@@ -133,6 +133,9 @@ body:not([data-p="0"]) #layer{--sea:#0b4a55;--deep:#07363f}
 body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px}
 .who.p0,.who.p1,.who.p2,.who.p3{background:var(--deep)}.who.p0.view{background:var(--foam)}.who.p1.view,.who.p2.view,.who.p3.view{background:var(--own)}
 .owner{background:var(--own,#fff);color:#0a2e36;border-radius:9px;padding:0 9px}
+/* Tutor */
+.les{display:block;text-align:left;width:100%}.les:disabled{opacity:.5;cursor:default}.les b{display:block}.bar{display:block;height:8px;border-radius:4px;background:#ffffff26;margin:8px 0 4px;overflow:hidden}.bar u{display:block;height:100%;background:var(--sun)}
 @media(max-height:700px){#app{gap:4px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.who{min-height:36px;font-size:11px}.sea{padding:5px 8px 2px}.pool,.slot,.pool .die{height:42px}.pool .die,.slot{width:42px}.low{margin-top:0}
 .say{min-height:0;height:36px;font-size:14px;line-height:17px}.scale{line-height:13px;margin-bottom:1px;font-size:11px}.acts{min-height:40px}.btn{min-height:40px}.cell{height:27px}.shell{height:42px;gap:0}.hint{font-size:13px;padding:2px 8px;min-height:36px}.sheet{gap:4px}.area{padding:2px 6px 4px}.area h2{margin:0 0 1px;font-size:12px}.under{height:15px;margin-top:1px}.bo{width:15px;height:15px}.stock{font-size:13px;line-height:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.say.t{height:auto;min-height:36px}

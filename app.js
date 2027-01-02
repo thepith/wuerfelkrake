@@ -9,7 +9,7 @@
 
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
-  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', why = null, sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
+  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', why = null, T = null, sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
   let taken = { turn: '', L: [] }, aim = null; // wer hat welchen Würfel vom Tablett genommen; aim = Würfel, den ein Gegner gerade nimmt
   const own = () => { const o = load(SHEETS, {}); return Object.values(o).filter(b => !check(b).length); };
   /* Blätter aus dem Ordner blaetter/ des Repos; zuletzt geladener Stand bleibt offline verfügbar */
@@ -71,7 +71,8 @@
   }).join('');
 
   /* ---------- Ansicht ---------- */
-  const human = () => g && g.phase !== 'over' && !g.players[g.cur].ai;
+  // T: laufende Tutor-Übung. Dann ist g nur eine Übungsstellung und wird nie gespeichert.
+  const human = () => !(T && T.done) && g && g.phase !== 'over' && !g.players[g.cur].ai;
   function hits() { // markierte Felder für den gewählten Würfel oder Bonus
     if (!human() || view !== g.cur) return [];
     const L = legal(g);
@@ -88,6 +89,7 @@
   const opening = () => g.players.length > 1 && !g.round && !g.picks && g.phase === 'roll' && g.active === (g.first || 0);
   const recap = () => taken.L.length && taken.turn === prevTurn() ? '<br>' + taken.L.map(t => `<span class="rec"><i class="p${t.p}">${g.players[t.p].name}</i>${face(t.h, t.v)}</span>`).join('') : '';
   function say() {
+    if (T) return `<span>${T.done ? T.done.text : sel !== null ? 'Tippe auf ein leuchtendes Feld.' : `<b>${T.L.name}:</b> ${T.L.task}`}</span>`;
     if (g.phase === 'over') return 'Partie beendet';
     const p = g.players[g.cur];
     if (p.ai) return opening() ? `Ausgelost: ${p.name} beginnt.` : note || `${p.name} überlegt …`;
@@ -100,6 +102,7 @@
     return 'Extrawürfel einsetzen? Wähle irgendeinen Würfel.';
   }
   function acts() {
+    if (T && T.done) return `<button class="btn" data-t="list">Übersicht</button><button class="btn go" data-t="go" data-id="${T.L.id}">Nächste Übung</button>`;
     if (g.phase === 'over') return '<button class="btn go" data-do="result">Ergebnis</button>';
     if (!human()) return '<button class="btn" disabled>Gegner spielt</button>';
     if (g.pending.length) return '';
@@ -195,7 +198,7 @@
       <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
-      <div class="say" aria-live="polite">${say()}</div>${tip ? `<button class="hint ${hint ? '' : 'none'}" ${why ? 'data-do="why"' : 'disabled'}>${hint}</button>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits(), view === 0 && tip && why && why.A.s ? [[why.A.s, 'pc', 'PC']] : null)}`;
+      <div class="say ${T ? 't' : ''}" aria-live="polite">${say()}</div>${tip || T ? `<button class="hint ${hint ? '' : 'none'}" ${why ? 'data-do="why"' : 'disabled'}>${hint}</button>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits(), view === 0 && T && T.done && why ? [[why.a.s, 'me', 'Du'], [why.A.s, 'pc', 'PC']].filter(m => m[0]) : view === 0 && tip && why && why.A.s ? [[why.A.s, 'pc', 'PC']] : null)}`;
     app.scrollTop = st; spin = false; fresh = null;
   }
   function home() {
@@ -205,7 +208,7 @@
       <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
       <button class="btn pickb" data-do="sheets">Blatt: ${esc(b.name)} <span>ändern</span></button>
       <p>${best ? 'Dein Bestwert: ' + best : 'Noch kein Bestwert'}</p>
-      <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><button class="btn" data-do="rules" style="flex:none">Regeln</button></div>`;
+      <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><div class="acts"><button class="btn" data-do="tutor">Tutor</button><button class="btn" data-do="rules">Regeln</button></div></div>`;
   }
   function open(html) { layer.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; layer.hidden = false; }
   const close = () => { layer.hidden = true; layer.innerHTML = ''; };
@@ -342,17 +345,27 @@
         <button class="btn go" data-do="close">Schließen</button></div>`);
     }, 50);
   }
-  function mine(a) { if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) { hint = ''; why = null; } act(a); next(); }
+  function answer(a) {
+    T.done = Tutor.judge(T, a); sel = null; view = 0;
+    why = T.done.same ? null : { g: JSON.parse(JSON.stringify(g)), a, A: T.top };
+    hint = why ? `<span>Computer: ${moveName(g, T.top)} <u>Warum?</u></span>` : `<span>${T.L.rule}</span>`;
+    draw(); app.scrollTop = 0;
+  }
+  function mine(a) {
+    if (T) return T.done ? undefined : answer(a);
+    if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) { hint = ''; why = null; } act(a); next(); }
   function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
 
   const DO = {
     start() { close(); clearTimeout(timer); g = newGame(opp, chosen(), Math.floor(Math.random() * (opp + 1))); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
-    why: explain,
+    why: explain, tutor() { Tutor.list(); },
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
     tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
-    menu() { open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
+    menu() {
+      if (T) return open('<h2>Tutor</h2><button class="btn go" data-do="close">Weiter üben</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-t="list">Zur Übersicht</button>');
+      open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
     rules, close, result
   };
@@ -360,6 +373,7 @@
     const b = e.target.closest('button');
     if (e.target === layer) return close();
     if (b && b.dataset.e) return Editor.click(b);
+    if (b && b.dataset.t) { if (!b.disabled) { if (!layer.hidden) close(); Tutor.click(b); } return; }
     if (!b || b.disabled) return;
     const D = b.dataset;
     if (D.do) return DO[D.do]();
@@ -383,6 +397,8 @@
   });
   const ctx = { $, app, layer, esc, load, save, own, repo, broken, syncRepo, boards, chosen, store, sheet, open, close, home, bname, colorOf, KEYS: { SHEETS, USE }, DO };
   const Editor = window.WKEditor(ctx);
+  const leave = () => { clearTimeout(timer); close(); g = null; T = null; sel = null; hint = ''; why = null; document.body.dataset.p = 0; };
+  const Tutor = window.WKTutor({ ...ctx, krake: krakeBig, opp: () => opp, leave, play(x) { leave(); T = x; g = JSON.parse(JSON.stringify(x.g)); view = 0; taken = { turn: '', L: [] }; draw(); app.scrollTop = 0; } });
   const refresh = () => { if (!g && layer.hidden && !app.querySelector('.ed')) home(); };
   if (g || load(START, null) || boards().some(b => b.id === load(USE, null))) { next(); syncRepo().then(refresh); }
   else { // erster Besuch: Startblatt laden, bevor etwas erscheint, höchstens 6 Sekunden
