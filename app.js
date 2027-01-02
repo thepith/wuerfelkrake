@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 11; // gleiche Nummer wie VERSION in sw.js
+  const APP = 12; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 15:53'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -182,11 +183,42 @@
       }
     };
     const T = b.treasure && JSON.stringify(b).includes('"treasure"', JSON.stringify(b).indexOf('"areas"')), K = JSON.stringify(b).includes('"weakest"');
+    // zwei benachbarte breite Raster dürfen bei Platzmangel nebeneinander stehen
+    const duo = new Set(), slim = ar => !ar.half && (ar.type === 'grid' ? ar.cells[0].length <= 5 : ar.type === 'collect' ? ar.numbers.length <= 6 : ar.type === 'pyramid' && ar.rows[0].length <= 6);
+    for (let n = 0; n + 1 < b.areas.length; n++) if (slim(b.areas[n]) && slim(b.areas[n + 1])) { duo.add(n); duo.add(n + 1); n++; }
     return `<section class="sheet" aria-label="Blatt von ${esc(p.name || '')}">
       <div class="stock">${p.ai ? `<b class="owner">${esc(p.name)}</b>` : ''}<span>${bo(b, 'reroll')} ${p.r}${T && K ? '' : ' Nachwürfeln'}</span><span>${bo(b, 'extra')} ${p.x}${T && K ? '' : ' Extrawürfel'}</span>${T ? `<span>${bo(b, 'treasure')} ${p.s} = ${o.treasure}</span>` : ''}${K ? `<span>${bo(b, 'weakest')} ${p.w} = ${o.weakest}</span>` : ''}</div>
-      ${b.areas.map(ar => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} t-${ar.type}" style="--c:${c};--i:${inkOn(c)}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
+      ${b.areas.map((ar, n) => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} ${duo.has(n) ? 'duo' : ''} t-${ar.type}" style="--c:${c};--i:${inkOn(c)}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
     </section>`;
   }
+  /* Passt die Ansicht an die Bildschirmhöhe an. Die gefundene Stufe gilt weiter, damit nichts springt. */
+  // Klassen, Raster nebeneinander, Mindesthöhe der Felder
+  const STEPS = [['', 0, 34], ['c1', 0, 27], ['', 1, 34], ['c1', 1, 27], ['c1 c2', 1, 25], ['c1 c2 c3', 1, 22]], fits = {};
+  let fitKey = 'start';
+  function fit(key) {
+    fitKey = key || fitKey;
+    const k = [fitKey, innerWidth, innerHeight, tip || !!T].join('|'), sh = app.querySelector('.sheet'), known = fits[k], F = known || (fits[k] = { n: 0, h: 34, z: 1 });
+    const set = () => {
+      app.className = STEPS[F.n][0];
+      if (sh) { sh.classList.add('fit'); sh.classList.toggle('pairs', !!STEPS[F.n][1]); sh.style.setProperty('--h', F.h + 'px'); sh.style.zoom = F.z === 1 ? '' : F.z; }
+    };
+    const over = () => app.scrollHeight > app.clientHeight;
+    set();
+    while (over()) {
+      if (F.h > STEPS[F.n][2]) F.h--;
+      else if (F.n < STEPS.length - 1) F.h = STEPS[++F.n][2];
+      else if (sh && F.z > 0.66) F.z = Math.round((F.z - 0.03) * 100) / 100;
+      else break;
+      set();
+    }
+    if (!known && sh && F.z === 1) { // übrigen Platz für größere Felder nutzen
+      while (F.h < 40) { F.h++; set(); if (over()) { F.h--; set(); break; } }
+    }
+  }
+  const refit = () => { if (!app.querySelector('.ed')) { for (const k in fits) delete fits[k]; if (app.querySelector('.sheet,.opp')) fit(); } };
+  let resized = 0;
+  addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(refit, 120); });
+  addEventListener('load', refit); // Ränder des Geräts stehen erst jetzt sicher fest
   /* Spieler in Zugreihenfolge: done = Zug dieser Runde vorbei, now = am Zug; nach dem letzten endet die Runde */
   function seats() {
     const n = g.players.length, f = g.first || 0, pos = i => (i - f + n) % n, over = g.phase === 'over';
@@ -210,7 +242,7 @@
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
       <div class="say ${T ? 't' : ''}" aria-live="polite">${say()}</div>${tip || T ? `<button class="hint ${hint ? '' : 'none'}" ${why ? 'data-do="why"' : 'disabled'}>${hint}</button>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits(), view === 0 && T && T.done && why ? [[why.a.s, 'me', 'Du'], [why.A.s, 'pc', 'PC']].filter(m => m[0]) : view === 0 && tip && why && why.A.s ? [[why.A.s, 'pc', 'PC']] : null)}`;
-    app.scrollTop = st; spin = false; fresh = null;
+    fit(g.board.id + g.board.areas.length); app.scrollTop = st; spin = false; fresh = null;
   }
   function home() {
     document.body.dataset.p = 0;
@@ -219,7 +251,8 @@
       <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
       <button class="btn pickb" data-do="sheets">Blatt: ${esc(b.name)} <span>ändern</span></button>
       <p>${best ? 'Dein Bestwert: ' + best : 'Noch kein Bestwert'}</p>
-      <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><div class="acts"><button class="btn" data-do="tutor">Tutor</button><button class="btn" data-do="rules">Regeln</button></div></div>`;
+      <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><div class="acts"><button class="btn" data-do="tutor">Tutor</button><button class="btn" data-do="rules">Regeln</button></div><p class="ver">Version ${APP}, Stand ${STAND} Uhr</p></div>`;
+    fit('start');
   }
   function open(html) { layer.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; layer.hidden = false; }
   const close = () => { layer.hidden = true; layer.innerHTML = ''; };
@@ -341,7 +374,7 @@
     const dice = at => q.dice.filter(d => d.at === at).map(d => `${dieOf(b, d.c).name} ${d.v}`).join(', ') || '–';
     const cells = (ar, st) => ar.type === 'grid' || ar.type === 'pyramid' ? st.map((r, y) => r.map((v, x) => { const n = (ar.cells || ar.rows)[y][x]; return n === null ? '·' : n === 'x' ? 'X' : v ? `[${n}]` : n; }).join(' ')).join(' / ') : ar.type === 'collect' ? ar.numbers.map((n, i) => `${n}:${st[i]}/${ar.need}`).join(' ') : st.join(' ') || 'leer';
     const fixed = b.id === 'riff' || b.id.startsWith('repo-'), { board, ...state } = q;
-    return [`Würfelkrake-Stellung, App ${APP}`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}`,
+    return [`Würfelkrake-Stellung, App ${APP} (${STAND})`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}`,
       `Reihenfolge: ${q.players.map((_, k) => q.players[((q.first || 0) + k) % q.players.length].name).join(', ')}`,
       `Würfel frei: ${dice('pool')} | Krake: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
       ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Seesterne ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),

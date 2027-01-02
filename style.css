@@ -140,8 +140,42 @@ body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px
 .who.done:not(.view){opacity:.55}.who.now span{font-weight:800}
 .rounds{flex:none;display:flex;gap:4px;height:24px;width:100%}.rounds>span{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;border-radius:8px;background:var(--deep);font-size:12px;white-space:nowrap}.rounds em{font-style:normal;opacity:.85}.rounds .cur{flex:1.9;background:var(--foam);color:var(--ink);font-weight:800}.rounds .cur em{opacity:1}.rounds .past{opacity:.45}
 .rb td{vertical-align:top;text-align:left;line-height:1.5}.rb td:first-child{width:82px}.rb tr:last-child{font-weight:400;font-size:14px}.rb tr.cur td{background:var(--foam);color:var(--ink)}
-@media(max-height:830px){#app{gap:4px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.who{min-height:36px;font-size:11px}.rounds{height:21px}.sea{padding:5px 8px 2px}.pool,.slot,.pool .die{height:42px}.pool .die,.slot{width:42px}.low{margin-top:0}
-.say{min-height:0;height:36px;font-size:14px;line-height:17px}.scale{line-height:13px;margin-bottom:1px;font-size:11px}.acts{min-height:40px}.btn{min-height:40px}.cell{height:27px}.shell{height:42px;gap:0}.hint{font-size:13px;padding:2px 8px;min-height:36px}.sheet{gap:4px}.area{padding:2px 6px 4px}.area h2{margin:0 0 1px;font-size:12px}.under{height:15px;margin-top:1px}.bo{width:15px;height:15px}.stock{font-size:13px;line-height:16px}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .say.t{height:auto;min-height:36px}
-@media(max-height:695px){#app{gap:3px}.who{min-height:32px;padding:1px 6px}.who b{font-size:16px;line-height:1.15}.rounds{height:19px}.say{height:34px}.acts,.btn{min-height:38px}.cell{height:25px}.shell{height:39px}.sheet{gap:3px}.under{height:14px}}
+/* Dichtestufen: fit() in app.js misst nach und wählt die größte Darstellung, die ohne Scrollen passt */
+#app{overscroll-behavior:none}
+#app.c1{gap:4px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
+.c1 .who{min-height:36px;font-size:11px}
+.c1 .rounds{height:21px}
+.c1 .sea{padding:5px 8px 2px}
+.c1 .pool,.c1 .slot,.c1 .pool .die{height:42px}
+.c1 .pool .die,.c1 .slot{width:42px}
+.c1 .low{margin-top:0}
+.c1 .say{min-height:0;height:36px;font-size:14px;line-height:17px}
+.c1 .scale{line-height:13px;margin-bottom:1px;font-size:11px}
+.c1 .acts{min-height:40px}
+.c1 .btn{min-height:40px}
+.c1 .cell{height:27px}
+.c1 .shell{height:42px;gap:0}
+.c1 .hint{font-size:13px;padding:2px 8px;min-height:36px}
+.c1 .sheet{gap:4px}
+.c1 .area{padding:2px 6px 4px}
+.c1 .area h2{margin:0 0 1px;font-size:12px}
+.c1 .under{height:15px;margin-top:1px}
+.c1 .bo{width:15px;height:15px}
+.c1 .stock{font-size:13px;line-height:16px}
+#app.c2{gap:3px}
+.c2 .who{min-height:32px;padding:1px 6px}
+.c2 .who b{font-size:16px;line-height:1.15}
+.c2 .rounds{height:19px}
+.c2 .say{height:34px}
+.c2 .acts,.c2 .btn{min-height:38px}
+.c2 .cell{height:25px}
+.c2 .shell{height:39px}
+.c2 .sheet{gap:3px}
+.c2 .under{height:14px}
+.c3 .cell{height:22px}.c3 .shell{height:34px}.c3 .scale{line-height:12px}.c3 .area{padding:1px 5px 3px}.c3 .under{height:13px}.c3 .row+.row{margin-top:2px}
+.sheet.pairs .area.duo{grid-column:auto}.sheet.pairs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sheet.pairs .duo .scale{gap:0;font-size:10.5px}.sheet.pairs .duo h2 i{font-size:11px}
+.sheet.fit .cell{height:var(--h)}.sheet.fit .shell{height:calc(var(--h)*1.55)}
+.home .ver{font-size:13px}

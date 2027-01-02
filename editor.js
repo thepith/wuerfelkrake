@@ -46,7 +46,7 @@ window.WKEditor = function (ctx) {
   function list(keepScroll) {
     B = null; const y = app.scrollTop;
     const cur = chosen().id, D = load(DRAFT, null);
-    app.innerHTML = `<div class="ed" data-list><header><button class="btn sm" data-e="home">‹ Start</button><h1>Blätter</h1></header>
+    app.className = ''; app.innerHTML = `<div class="ed" data-list><header><button class="btn sm" data-e="home">‹ Start</button><h1>Blätter</h1></header>
       ${D ? `<div class="card warn"><b>Nicht gespeicherter Entwurf: ${esc(D.name || 'ohne Namen')}</b><div class="btns"><button class="btn sm go" data-e="resume">Weiter bearbeiten</button><button class="btn sm" data-e="drop">Verwerfen</button></div></div>` : ''}
       ${ctx.boards().map(b => `<div class="card ${b.id === cur ? 'cur' : ''}"><b>${esc(b.name)}</b>${mineOnly(b) ? '' : `<i class="src">${b.id === 'riff' ? 'Standard' : 'aus dem Repo'}</i>`}<small>${b.areas.map(a => esc(a.name)).join(', ')}</small>
         <div class="btns"><button class="btn sm ${b.id === cur ? 'go' : ''}" data-e="use" data-id="${b.id}">${b.id === cur ? 'Ausgewählt' : 'Auswählen'}</button>${!mineOnly(b) ? '' : `<button class="btn sm" data-e="edit" data-id="${b.id}">Bearbeiten</button>`}
@@ -112,7 +112,7 @@ window.WKEditor = function (ctx) {
   function form() {
     const y = app.scrollTop, E = check(clean()), G = Array.isArray(B.gifts) ? { '': B.gifts } : B.gifts || {}, max = Math.max(...[1, 2, 3, 4].map(n => B.rounds[n] || 1));
     const box = (id, title, inner) => `<details class="card" data-d="${id}" ${opened.has(id) ? 'open' : ''}><summary>${title}</summary>${inner}</details>`;
-    app.innerHTML = `<div class="ed"><header><button class="btn sm" data-e="list">‹ Blätter</button><h1>Bearbeiten</h1><button class="btn sm go" data-e="save">Speichern</button></header>
+    app.className = ''; app.innerHTML = `<div class="ed"><header><button class="btn sm" data-e="list">‹ Blätter</button><h1>Bearbeiten</h1><button class="btn sm go" data-e="save">Speichern</button></header>
       ${inp('Name des Blatts', 'name', 'text', 'maxlength="40"')}
       ${box('dice', 'Würfel', B.dice.map((d, i) => `<div class="dice"><input type="color" aria-label="Farbe" id="f-dice.${i}.color" data-p="dice.${i}.color" data-k="text" value="${esc(d.color)}"><input aria-label="Name" id="f-dice.${i}.name" data-p="dice.${i}.name" data-k="text" maxlength="40" value="${esc(d.name)}">${chk('Joker', `dice.${i}.wild`)}</div>`).join(''))}
       ${box('game', 'Runden und Sonderregeln', `<div class="two">${[1, 2, 3, 4].map(n => inp(`Runden mit ${n} Spieler${n > 1 ? 'n' : ''}`, `rounds.${n}`, 'num')).join('')}</div>${chk('Passt vom Tablett nichts, darf ein anderer Würfel genommen werden', 'trayFallback')}<div class="two">${inp('◆ Punkte je Bereich', 'treasure.points', 'num')}${inp('◆ ab Punkten', 'treasure.min', 'num')}</div>`)}

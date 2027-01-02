@@ -81,7 +81,7 @@
     function list() {
       run++; ctx.leave();
       const b = chosen(), S = stats();
-      app.innerHTML = `<div class="ed tutor"><header><button class="btn sm" data-t="home">‹ Start</button><h1>Tutor</h1></header>
+      app.className = ''; app.innerHTML = `<div class="ed tutor"><header><button class="btn sm" data-t="home">‹ Start</button><h1>Tutor</h1></header>
         <p>Übungen auf dem Blatt „${esc(b.name)}“, ${ctx.opp() ? `gegen ${ctx.opp()} Gegner` : 'allein'}. Beides stellst du auf der Startseite ein.</p>
         ${LESSONS.map((L, i) => { const ok = !L.need || L.need(b), s = S[L.id]; return `<button class="card les" data-t="lesson" data-id="${L.id}" ${ok ? '' : 'disabled'}><b>${i + 1}. ${L.name}</b><small>${ok ? L.rule : L.missing}</small>${s ? `<i class="bar"><u style="width:${Math.round(100 * s.ok / s.n)}%"></u></i><small>${s.ok} von ${s.n} richtig</small>` : ''}</button>`; }).join('')}
         <p class="fine">Die Regeln stammen aus vielen Testpartien des Computers. Sie sind gute Faustregeln, aber nicht in jeder Lage richtig. Bewertet wird deshalb immer die konkrete Stellung.</p></div>`;
@@ -94,7 +94,7 @@
     function go(id) {
       const L = LESSONS.find(l => l.id === id), F = finder(L, chosen(), ctx.opp()), me = ++run, t0 = Date.now();
       close(); ctx.leave();
-      app.innerHTML = `<div class="home">${ctx.krake}<p>Ich suche eine passende Übung …</p><button class="btn" data-t="list" style="flex:none">Abbrechen</button></div>`;
+      app.className = ''; app.innerHTML = `<div class="home">${ctx.krake}<p>Ich suche eine passende Übung …</p><button class="btn" data-t="list" style="flex:none">Abbrechen</button></div>`;
       const tick = () => {
         if (me !== run) return;
         const r = F.step(), late = Date.now() - t0 > 9000, x = r.done || (late && r.best);

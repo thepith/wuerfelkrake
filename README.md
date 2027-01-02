@@ -7,6 +7,6 @@ Eigene Spielblätter lassen sich in der App bauen und als JSON speichern und lad
 - `app.js`, `style.css`: Spieloberfläche
 - `editor.js`: Blätter verwalten, bearbeiten, laden und speichern
 - `tutor.js`: Lektionen mit Übungsstellungen auf dem gewählten Blatt
-- `sw.js`: Offline-Betrieb, bei Änderungen `VERSION` erhöhen (und `APP` in `app.js`)
+- `sw.js`: Offline-Betrieb, bei Änderungen `VERSION` erhöhen (und `APP` samt Zeitpunkt `STAND` in `app.js`)
 - `node test/debug.js text.txt`: wertet eine in der App kopierte Stellung aus
 - `node test/regeln.js`: prüft alle Mechaniken, `node test/sim.js 300 [Blatt.json]`: Testpartien
