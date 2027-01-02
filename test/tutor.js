@@ -1,6 +1,6 @@
 // node test/tutor.js [Blatt.json]: findet jede Lektion passende Übungen?
 const W = require('../game.js'), { LESSONS, finder } = require('../tutor.js'), fs = require('fs'), assert = require('assert');
-const files = process.argv[2] ? [process.argv[2]] : [null, __dirname + '/../blaetter/brandung.json'];
+const files = process.argv[2] ? [process.argv[2]] : [null, __dirname + '/../blaetter/wiese.json'];
 for (const f of files) {
   const B = f ? JSON.parse(fs.readFileSync(f, 'utf8')) : W.RIFF;
   for (const L of LESSONS) {

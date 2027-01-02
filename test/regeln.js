@@ -108,14 +108,14 @@ t('Fehlerhafte Blätter werden gemeldet, nichts stürzt ab', () => {
   walk(JSON.parse(R), []); assert(bad > 300);
 });
 t('Blätter im Ordner blaetter/ sind gültig', () => { const D = __dirname + '/../blaetter/'; fs.readdirSync(D).filter(f => f.endsWith('.json') && f !== 'index.json').forEach(f => assert.deepEqual(W.check(JSON.parse(fs.readFileSync(D + f, 'utf8'))), [], f)); });
-t('Versionsnummer in app.js und sw.js gleich', () => { const R = f => fs.readFileSync(__dirname + '/../' + f, 'utf8'); assert.equal(R('app.js').match(/const APP = (\d+)/)[1], R('sw.js').match(/wuerfelkrake-(\d+)'/)[1]); });
+t('Versionsnummer in app.js und sw.js gleich', () => { const R = f => fs.readFileSync(__dirname + '/../' + f, 'utf8'); assert.equal(R('app.js').match(/const APP = (\d+)/)[1], R('sw.js').match(/wuerfelameise-(\d+)'/)[1]); });
 t('PDF: für alle Blätter erzeugbar, nur ASCII, Verweise stimmen', () => {
   const P = require('../pdf.js'), D = __dirname + '/../blaetter/', L = [W.RIFF, ...fs.readdirSync(D).filter(f => f.endsWith('.json') && f !== 'index.json').map(f => JSON.parse(fs.readFileSync(D + f, 'utf8')))];
   for (const b of L) for (const k of [1, 2]) { const s = P.make(b, k); assert(/^[\x00-\x7f]*$/.test(s)); assert(!/NaN|undefined|null/.test(s)); const x = +s.match(/startxref\n(\d+)/)[1]; assert.equal(s.slice(x, x + 4), 'xref'); [...s.slice(x).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert(s.slice(+m[1]).startsWith(i + 1 + ' 0 obj'))); }
 });
 t('Eingebautes Blatt und Wiese nutzen die Standardfarben', () => {
   const S = ['#4a90e2', '#52b45a', '#9a6fdc', '#f08a3c', '#f4cf3a', '#fbf7ee'];
-  for (const b of [W.RIFF, JSON.parse(fs.readFileSync(__dirname + '/../blaetter/brandung.json', 'utf8'))]) assert.deepEqual(b.dice.map(d => d.color).sort(), S);
+  for (const b of [W.RIFF, JSON.parse(fs.readFileSync(__dirname + '/../blaetter/wiese.json', 'utf8'))]) assert.deepEqual(b.dice.map(d => d.color).sort(), S);
 });
 t('Spielstärken: nur gültige Züge, Vorgabe des Blatts', () => {
   assert.equal(W.levelOf(W.RIFF), 'medium'); assert.equal(W.levelOf({}), 'expert'); assert(W.check({ ...W.RIFF, level: 'x' }).length);

@@ -1,7 +1,7 @@
 {
-  "format": "wuerfelkrake-blatt",
+  "format": "wuerfelameise-blatt",
   "version": 1,
-  "id": "brandung",
+  "id": "wiese",
   "name": "Wiese",
   "dice": [
     { "id": "rot", "name": "Ringelblume", "color": "#f08a3c" },

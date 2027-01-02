@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const X = root.WKBlocks || require('./bausteine.js'), XT = X.T;
-  const FORMAT = 'wuerfelkrake-blatt';
+  const FORMAT = 'wuerfelameise-blatt', OLD_NAME = 'wuerfelkrake'; // früherer Name: ältere Blattdateien und Spielstände bleiben lesbar
   const SIMPLE = ['reroll', 'extra', 'treasure', 'weakest', 'return', 'joker', 'shift'];
   const list = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
@@ -37,7 +37,7 @@
     const E = [], err = (p, t) => { if (E.length < 20) E.push(p + ': ' + t); };
     const isO = o => o && typeof o === 'object' && !Array.isArray(o), int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
     if (!isO(b)) return ['Datei: Das ist kein Blatt.'];
-    if (b.format !== FORMAT) err('format', `muss "${FORMAT}" sein`);
+    if (b.format !== FORMAT && b.format !== OLD_NAME + '-blatt') err('format', `muss "${FORMAT}" sein`);
     if (b.version !== 1) err('version', 'muss 1 sein');
     const idOk = s => typeof s === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(s), nameOk = s => typeof s === 'string' && s.trim() && s.length <= 40;
     if (!idOk(b.id)) err('id', 'nur Kleinbuchstaben a–z, Ziffern, - und _, höchstens 40 Zeichen');
@@ -663,6 +663,6 @@
   }
 
   const nextOf = (a, st) => Array.from({ length: a.sum ? 11 : 6 }, (_, i) => i + (a.sum ? 2 : 1)).filter(n => rowOk(a, st, n)); // welche Zahlen im nächsten Feld erlaubt sind
-  root.WK = { nextOf, LEVELS, levelOf, play, Q, playout, planOf, rngOf, FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet, optional, entered, mark };
+  root.WK = { OLD_NAME, nextOf, LEVELS, levelOf, play, Q, playout, planOf, rngOf, FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet, optional, entered, mark };
   if (typeof module !== 'undefined') module.exports = root.WK;
 })(typeof window !== 'undefined' ? window : globalThis);

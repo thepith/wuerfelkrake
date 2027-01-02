@@ -2,7 +2,7 @@
 window.WKEditor = function (ctx) {
   'use strict';
   const { app, esc, load, save, own, repo, broken, chosen, store, sheet, open, close, KEYS, DO } = ctx, { RIFF, FORMAT, check, newSheet } = WK;
-  const DRAFT = 'wuerfelkrake-entwurf';
+  const DRAFT = 'wuerfelameise-entwurf';
   const copy = o => JSON.parse(JSON.stringify(o));
   let B = null, opened = new Set(), cellSel = {};
   const fit = (x, n, d) => Array.from({ length: n }, (_, i) => (x && x[i] !== undefined ? x[i] : d));
@@ -50,7 +50,7 @@ window.WKEditor = function (ctx) {
     const cur = chosen().id, D = load(DRAFT, null);
     app.className = ''; app.innerHTML = `<div class="ed" data-list><header><button class="btn sm" data-e="home">‹ Start</button><h1>Blätter</h1></header>
       ${D ? `<div class="card warn"><b>Nicht gespeicherter Entwurf: ${esc(D.name || 'ohne Namen')}</b><div class="btns"><button class="btn sm go" data-e="resume">Weiter bearbeiten</button><button class="btn sm" data-e="drop">Verwerfen</button></div></div>` : ''}
-      ${ctx.boards().map(b => `<div class="card ${b.id === cur ? 'cur' : ''}"><b>${esc(b.name)}</b>${mineOnly(b) ? '' : `<i class="src">${b.id === 'riff' ? 'Standard' : 'aus dem Repo'}</i>`}<small>${b.areas.map(a => esc(a.name)).join(', ')}</small>
+      ${ctx.boards().map(b => `<div class="card ${b.id === cur ? 'cur' : ''}"><b>${esc(b.name)}</b>${mineOnly(b) ? '' : `<i class="src">${b.id === 'riff' ? 'Standard' : b.id.startsWith('kamp-') ? 'Kampagne' : 'aus dem Repo'}</i>`}<small>${b.areas.map(a => esc(a.name)).join(', ')}</small>
         <div class="btns"><button class="btn sm ${b.id === cur ? 'go' : ''}" data-e="use" data-id="${b.id}">${b.id === cur ? 'Ausgewählt' : 'Auswählen'}</button>${!mineOnly(b) ? '' : `<button class="btn sm" data-e="edit" data-id="${b.id}">Bearbeiten</button>`}
         <button class="btn sm" data-e="copy" data-id="${b.id}">Kopieren</button><button class="btn sm" data-e="export" data-id="${b.id}">Speichern als Datei</button><button class="btn sm" data-e="print" data-id="${b.id}">Drucken (PDF)</button>${!mineOnly(b) ? '' : `<button class="btn sm" data-e="askdel" data-id="${b.id}">Löschen</button>`}</div></div>`).join('')}
       ${broken.map(([n, E]) => `<div class="card warn"><b>blaetter/${esc(n)}</b><small>Diese Datei im Repo ist fehlerhaft:</small><ul class="errs">${E.slice(0, 5).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`).join('')}

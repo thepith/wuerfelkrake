@@ -1,6 +1,6 @@
 # Blattformat der Würfelameise (JSON)
 
-Ein Spielblatt ist eine JSON-Datei. Du kannst sie im Editor der App erstellen oder von Hand schreiben und in der App unter **Blatt ändern → JSON-Datei laden** öffnen. Ein vollständiges Beispiel liegt in [`blaetter/brandung.json`](../blaetter/brandung.json).
+Ein Spielblatt ist eine JSON-Datei. Du kannst sie im Editor der App erstellen oder von Hand schreiben und in der App unter **Blatt ändern → JSON-Datei laden** öffnen. Ein vollständiges Beispiel liegt in [`blaetter/wiese.json`](../blaetter/wiese.json).
 
 Diese Seite beschreibt Version 1 des Formats.
 
@@ -29,7 +29,7 @@ Diese Seite beschreibt Version 1 des Formats.
 
 ```json
 {
-  "format": "wuerfelkrake-blatt",
+  "format": "wuerfelameise-blatt",
   "version": 1,
   "id": "mini",
   "name": "Mini",
@@ -61,7 +61,7 @@ Diese Seite beschreibt Version 1 des Formats.
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
-| `format` | ja | immer `"wuerfelkrake-blatt"` |
+| `format` | ja | immer `"wuerfelameise-blatt"` |
 | `version` | ja | immer `1` |
 | `id` | ja | Kennung des Blatts. Bestwerte werden darunter gespeichert. Ist sie schon vergeben, hängt die App beim Laden eine Nummer an. |
 | `name` | ja | angezeigter Name, höchstens 40 Zeichen |
@@ -394,7 +394,9 @@ Jede `.json`-Datei direkt im Ordner [`blaetter/`](../blaetter) erscheint automat
 - `blaetter/index.json` erzeugt GitHub Pages selbst. Bitte nicht ändern.
 - Das Repo und die App sind öffentlich. Lege hier nur eigene Entwürfe ab, keine Blätter gekaufter Spiele.
 
-**Startblatt:** In `blaetter/startblatt.txt` steht, welches Blatt alle sehen, die noch keins ausgewählt haben. Trage dort nur den Dateinamen ohne `.json` ein, zum Beispiel `brandung`, oder `riff` für das eingebaute Blatt. Wer selbst ein Blatt ausgewählt hat, behält es. Gibt es die Datei nicht oder ist sie fehlerhaft, gilt „Waldboden“.
+**Waldboden:** Das Standardblatt liegt in `blaetter/waldboden.json`. Änderungen dort gelten für alle. In der App ist zusätzlich eine feste Kopie eingebaut, falls die Datei fehlt oder fehlerhaft ist.
+
+**Startblatt:** In `blaetter/startblatt.txt` steht, welches Blatt alle sehen, die noch keins ausgewählt haben. Trage dort nur den Dateinamen ohne `.json` ein, zum Beispiel `wiese`, oder `waldboden` für das Standardblatt. Wer selbst ein Blatt ausgewählt hat, behält es. Gibt es die Datei nicht oder ist sie fehlerhaft, gilt „Waldboden“.
 
 ## 18. Blätter drucken
 

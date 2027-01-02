@@ -75,7 +75,7 @@
   if (typeof module !== 'undefined') { module.exports = root.WKTutorCore; return; }
 
   root.WKTutor = function (ctx) {
-    const { app, esc, load, save, chosen, open, close } = ctx, KEY = 'wuerfelkrake-tutor';
+    const { app, esc, load, save, chosen, open, close } = ctx, KEY = 'wuerfelameise-tutor';
     let run = 0;
     const stats = () => load(KEY, {});
     function list() {
@@ -94,7 +94,7 @@
     function go(id) {
       const L = LESSONS.find(l => l.id === id), F = finder(L, chosen(), ctx.opp()), me = ++run, t0 = Date.now();
       close(); ctx.leave();
-      app.className = ''; app.innerHTML = `<div class="home">${ctx.krake}<p>Ich suche eine passende Übung …</p><button class="btn" data-t="list" style="flex:none">Abbrechen</button></div>`;
+      app.className = ''; app.innerHTML = `<div class="home">${ctx.ant}<p>Ich suche eine passende Übung …</p><button class="btn" data-t="list" style="flex:none">Abbrechen</button></div>`;
       const tick = () => {
         if (me !== run) return;
         const r = F.step(), late = Date.now() - t0 > 9000, x = r.done || (late && r.best);
