@@ -70,6 +70,7 @@ Diese Seite beschreibt Version 1 des Formats.
 | `gifts` | nein | Geschenke zum Rundenbeginn, siehe Abschnitt 5 |
 | `treasure` | nein | Wert der Schätze, siehe Abschnitt 6 |
 | `trayFallback` | nein | `true`: Passt kein Würfel vom Tablett, darf man einen der übrigen Würfel nehmen. Standard ist `false`. |
+| `level` | nein | Vorgabe für die Spielstärke der Computergegner: `"easy"` (Leicht), `"medium"` (Mittel), `"hard"` (Schwer) oder `"expert"` (Profi, Standard). In der App lässt sie sich je Blatt ändern. |
 | `areas` | ja | 1 bis 8 Bereiche, siehe ab Abschnitt 7 |
 
 ## 4. Würfel (`dice`)

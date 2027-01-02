@@ -117,4 +117,8 @@ t('Eingebautes Blatt und Wiese nutzen die Standardfarben', () => {
   const S = ['#4a90e2', '#52b45a', '#9a6fdc', '#f08a3c', '#f4cf3a', '#fbf7ee'];
   for (const b of [W.RIFF, JSON.parse(fs.readFileSync(__dirname + '/../blaetter/brandung.json', 'utf8'))]) assert.deepEqual(b.dice.map(d => d.color).sort(), S);
 });
+t('Spielstärken: nur gültige Züge, Vorgabe des Blatts', () => {
+  assert.equal(W.levelOf(W.RIFF), 'medium'); assert.equal(W.levelOf({}), 'expert'); assert(W.check({ ...W.RIFF, level: 'x' }).length);
+  for (const l of ['easy', 'medium', 'hard']) { const g = W.newGame(2); while (g.phase !== 'over') { const a = W.play(g, l); assert(W.legal(g).some(x => JSON.stringify(x) === JSON.stringify(a))); W.apply(g, a); } }
+});
 console.log(n, 'Tests bestanden');

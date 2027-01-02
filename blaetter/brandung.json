@@ -20,6 +20,7 @@
   },
   "treasure": { "points": 3, "min": 15 },
   "trayFallback": true,
+  "level": "hard",
   "areas": [
     {
       "id": "sterne", "name": "Ringelblumen", "die": "rot", "type": "grid", "half": true,

@@ -117,7 +117,7 @@ textarea{font:14px/1.4 ui-monospace,Menlo,monospace!important;font-size:16px!imp
 .die{position:relative}.die.aim{opacity:1;z-index:2;animation:aim .45s infinite alternate;box-shadow:0 0 0 4px var(--sun)}
 @keyframes aim{to{transform:translateY(-5px) scale(1.14);box-shadow:0 0 0 4px var(--sun),0 0 16px 5px var(--sun)}}
 .tags{position:absolute;right:-6px;top:-8px;display:flex}.tags i,.rec i{font-style:normal;font-weight:800;color:#1f2a17;border-radius:9px}.tags i{width:18px;height:18px;font-size:12px;line-height:15px;border:1.5px solid #1f2a17;text-align:center;margin-left:-7px}
-.p0{background:#ffffff}.p1{background:#ffb3a7}.p2{background:#9fe0ff}.p3{background:#dcbcff}
+.p0{background:#ffffff}.p1{background:#dcb5ae}.p2{background:#b5cbd2}.p3{background:#d8caa4}
 .rec{display:inline-flex;align-items:center;gap:3px;margin:0 5px;vertical-align:middle}.rec i{padding:0 6px;font-size:12px;line-height:18px}.rec svg{width:20px;height:20px}.tray small b{font-size:13px}
 .src{font-style:normal;font-size:13px;margin-left:8px;padding:2px 8px;border-radius:9px;background:#466b3b}
 /* Zugtipp */
@@ -128,7 +128,7 @@ button.hint{width:100%;border:0;cursor:pointer}button.hint:disabled{cursor:defau
 .why{margin:0;padding-left:18px}.why li{margin:6px 0}.cmp th:first-child{width:38%}.cmp .up{color:#a5f0b0;font-weight:700}.cmp .down{color:#ffb9ae;font-weight:700}.box .sheet{margin-top:8px}.box .area h2{font-size:13px;margin:0 0 3px}
 /* Blatt eines Gegners: eigene Hintergrundfarbe, das Fenster darüber bleibt neutral */
 body{transition:background-color .25s}
-body[data-p="1"]{--sea:#7d3541;--deep:#4a1a23;--own:#ffb3a7}body[data-p="2"]{--sea:#2c5596;--deep:#162f5a;--own:#9fe0ff}body[data-p="3"]{--sea:#5f4189;--deep:#38235b;--own:#dcbcff}
+body[data-p="1"]{--sea:#74504d;--deep:#452c2b;--own:#dcb5ae}body[data-p="2"]{--sea:#48616b;--deep:#283a42;--own:#b5cbd2}body[data-p="3"]{--sea:#6b6048;--deep:#3e3727;--own:#d8caa4}
 body:not([data-p="0"]) #layer{--sea:#35522c;--deep:#20371a}
 body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px}
 .who.p0,.who.p1,.who.p2,.who.p3{background:var(--deep)}.who.p0.view{background:var(--foam)}.who.p1.view,.who.p2.view,.who.p3.view{background:var(--own)}
@@ -186,7 +186,7 @@ body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px
 .say .bo,.hint .bo,.why .bo{vertical-align:middle}.moves dd small{margin-left:8px;opacity:.85;font-size:13px}.say>.mv{margin-left:4px}.say .pn{margin-right:6px}.why .chip{margin:0 2px}
 .mini svg{border-radius:6px;box-shadow:0 0 0 1px #1f2a1766}
 /* Würfelbereich in der Farbe der Person, die gerade dran ist */
-.sea{transition:background-color .25s}.sea.q1{background:#8a3b48;box-shadow:0 0 0 3px #ffb3a7}.sea.q2{background:#3262ab;box-shadow:0 0 0 3px #9fe0ff}.sea.q3{background:#6b4a9a;box-shadow:0 0 0 3px #dcbcff}
+.sea{transition:background-color .25s}.sea.q1{background:#7c5552;box-shadow:0 0 0 3px #dcb5ae}.sea.q2{background:#4d6873;box-shadow:0 0 0 3px #b5cbd2}.sea.q3{background:#74684d;box-shadow:0 0 0 3px #d8caa4}
 .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;min-height:52px;padding:6px 14px;border-radius:14px;background:var(--deep)}.opt span{flex:1}.opt small{display:block;font-size:13px;color:#c6d6b5;line-height:1.25}
 .opt i{flex:none;width:46px;height:28px;border-radius:14px;background:#ffffff33;position:relative;transition:background-color .15s}.opt i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .15s}.opt[aria-checked=true] i{background:var(--sun)}.opt[aria-checked=true] i::after{transform:translateX(18px)}
 .sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sets .opt{flex-direction:column;justify-content:center;gap:5px;margin:0;padding:7px 4px;text-align:center;font-size:14px;font-weight:700}.sets .opt span{flex:none}
@@ -194,3 +194,4 @@ body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px
 .home{min-height:0}
 /* gelbe Würfel brauchen Abstand zum gelben Rahmen */
 .die.sel,.die.aim{box-shadow:0 0 0 2px #1f2a17,0 0 0 5px var(--sun)}@keyframes aim{to{transform:translateY(-5px) scale(1.14);box-shadow:0 0 0 2px #1f2a17,0 0 0 6px var(--sun),0 0 16px 7px var(--sun)}}
+.lev{margin-top:-4px}.lev button{height:44px!important;font-size:15px!important;line-height:1.1}.lev small{display:block;font-size:10.5px;font-weight:400;opacity:.8}.box .lab{margin:12px 0 6px;font-size:14px}.box .lev{margin:0}

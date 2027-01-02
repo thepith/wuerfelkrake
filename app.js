@@ -1,10 +1,11 @@
 /* Würfelameise – Oberfläche */
 (function () {
   'use strict';
-  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 18; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 18:13'; // Zeitpunkt der letzten Änderung, deutsche Zeit
-  const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp', TON = 'wuerfelkrake-ton', FOLLOW = 'wuerfelkrake-folgen';
+  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor, LEVELS, levelOf, play } = WK;
+  const APP = 19; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 18:25'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp', TON = 'wuerfelkrake-ton', FOLLOW = 'wuerfelkrake-folgen', LEVEL = 'wuerfelkrake-staerke';
+  const LNAME = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Profi' };
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher spielbar */ } };
@@ -51,10 +52,11 @@
     (PIPS[v] ? PIPS[v].map(p => `<circle cx="${12 + p % 3 * 12}" cy="${12 + Math.floor(p / 3) * 12}" r="4.4" fill="${inkOn(h)}"/>`).join('') : v ? `<text x="24" y="32" text-anchor="middle" font-size="24" font-weight="700" fill="${inkOn(h)}">${v}</text>` : '') + '</svg>';
   const dieOf = (b, c) => b.dice.find(d => d.id === c), colorOf = (b, ar) => dieOf(b, ar.die).color;
   /* Ameise: auf der Startseite trägt jedes ihrer sechs Beine einen Würfel, im Spiel hält sie die gewählten */
-  const krakeSmall = `<svg viewBox="0 0 158 74" aria-hidden="true"><g fill="none" stroke="#8a3b22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  const BAND = ['#f4f8ea', '#dcb5ae', '#b5cbd2', '#d8caa4']; // Spielerfarben wie in style.css
+  const ant = band => `<svg viewBox="0 0 158 74" aria-hidden="true"><g fill="none" stroke="#8a3b22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M70 50 46 38 22 46"/><path d="M88 50 112 38 136 46"/><path d="M70 56 50 56 40 71"/><path d="M88 56 108 56 118 71"/><path d="M73 62 64 72"/><path d="M85 62 94 72"/></g>
     <g fill="none" stroke="#8a3b22" stroke-width="3" stroke-linecap="round"><path d="M70 12C66 4 60 3 55 4"/><path d="M88 12C92 4 98 3 103 4"/></g><circle cx="54" cy="4" r="3" fill="#8a3b22"/><circle cx="104" cy="4" r="3" fill="#8a3b22"/>
-    <ellipse cx="79" cy="56" rx="13" ry="14" fill="#a94a2b"/><ellipse cx="79" cy="26" rx="23" ry="19" fill="#c65b35"/><circle cx="70" cy="24" r="6.5" fill="#fff"/><circle cx="88" cy="24" r="6.5" fill="#fff"/><circle cx="71.5" cy="25" r="3.2" fill="#1f2a17"/><circle cx="86.5" cy="25" r="3.2" fill="#1f2a17"/><path d="M73 36q6 4.5 12 0" fill="none" stroke="#1f2a17" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    <ellipse cx="79" cy="56" rx="13" ry="14" fill="#a94a2b"/><ellipse cx="79" cy="26" rx="23" ry="19" fill="#c65b35"/><path d="M100 15.5 110 9.5 107 18 113 23 101 20Z" fill="${band}" stroke="#1f2a17" stroke-width="1" stroke-linejoin="round"/><path d="M58.5 17Q79 9.5 99.5 17L101.3 21.5Q79 13.5 56.7 21.5Z" fill="${band}" stroke="#1f2a17" stroke-width="1" stroke-linejoin="round"/><circle cx="70" cy="26" r="6.5" fill="#fff"/><circle cx="88" cy="26" r="6.5" fill="#fff"/><circle cx="71.5" cy="27" r="3.2" fill="#1f2a17"/><circle cx="86.5" cy="27" r="3.2" fill="#1f2a17"/><path d="M73 37.5q6 4 12 0" fill="none" stroke="#1f2a17" stroke-width="2.4" stroke-linecap="round"/></svg>`;
   const krakeBig = `<svg viewBox="0 0 320 280" role="img" aria-label="Ameise, die auf jedem ihrer sechs Beine einen Würfel trägt">
     <g fill="none" stroke="#8a3b22" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M142 134 96 104 54 92"/><path d="M178 134 224 104 266 92"/><path d="M140 148 90 152 44 168"/><path d="M180 148 230 152 276 168"/><path d="M144 162 102 194 72 244"/><path d="M176 162 218 194 248 244"/></g>
     <g fill="none" stroke="#8a3b22" stroke-width="6" stroke-linecap="round"><path d="M140 38C132 16 116 10 102 14"/><path d="M180 38C188 16 204 10 218 14"/></g><circle cx="100" cy="15" r="7" fill="#8a3b22"/><circle cx="220" cy="15" r="7" fill="#8a3b22"/>
@@ -241,16 +243,24 @@
     app.innerHTML = `<header class="top">${seats().map(({ p, i, st }) => `<button class="who p${i} ${i === view ? 'view' : ''} ${st} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}" aria-label="${esc(p.name)}, ${score(g.board, p).total} Punkte${{ done: ', Zug in dieser Runde fertig', now: ', am Zug' }[st] || ''}"><span>${{ done: '✓ ', now: '▶ ' }[st] || ''}${esc(p.name)}</span><b>${score(g.board, p).total}</b></button>`).join('')}<button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
       <button class="rounds" data-do="rounds" aria-label="Runde ${Math.min(g.round + 1, g.rounds)} von ${g.rounds}, Rundenboni erklären">${Array.from({ length: g.rounds }, (_, r) => `<span class="${g.phase === 'over' || r < g.round ? 'past' : r === g.round ? 'cur' : ''}"><em>${r === g.round && g.phase !== 'over' ? 'Runde ' : ''}${r + 1}</em>${bo(g.board, giftsFor(g.board, g.players.length, r)) || '<small>–</small>'}</span>`).join('')}</button>
       <section class="sea ${g.phase === 'over' ? '' : 'q' + g.cur}"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
-      <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
+      <div class="low"><div class="kr">${ant(BAND[g.active] || BAND[0])}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
       <div class="say ${T ? 't' : ''}" aria-live="polite">${say()}</div>${tip || T ? `<button class="hint ${hint ? '' : 'none'}" ${why ? 'data-do="why"' : 'disabled'}>${hint}</button>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits(), view === 0 && T && T.done && why ? [[why.a.s, 'me', 'Du'], [why.A.s, 'pc', 'PC']].filter(m => m[0]) : view === 0 && tip && why && why.A.s ? [[why.A.s, 'pc', 'PC']] : null)}`;
     fit(g.board.id + g.board.areas.length); app.scrollTop = st; spin = false; fresh = null;
+  }
+  /* Spielstärke: eigene Wahl je Blatt, sonst Vorgabe des Blatts */
+  const level = b => { const v = load(LEVEL, {})[b.id]; return LEVELS.includes(v) ? v : levelOf(b); };
+  const levels = b => { const now = g && !T ? g.level || 'expert' : level(b); return `<div class="opp lev">${LEVELS.map(l => `<button data-level="${l}" aria-pressed="${l === now}">${LNAME[l]}${l === levelOf(b) ? '<small>Standard</small>' : ''}</button>`).join('')}</div>`; };
+  function setLevel(l) {
+    const b = g ? g.board : chosen(), o = load(LEVEL, {});
+    if (l === levelOf(b)) delete o[b.id]; else o[b.id] = l;
+    save(LEVEL, o); if (g) { g.level = l; save(KEY, g); } shown();
   }
   function home() {
     document.body.dataset.p = 0;
     const b = chosen(), best = load(BEST, {})[b.id + '-' + opp];
     app.innerHTML = `<div class="home">${krakeBig}<h1>Würfelameise</h1><p>Wie viele Computergegner?</p>
-      <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
+      <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>${opp ? levels(b) : ''}
       <button class="btn pickb" data-do="sheets">Blatt: ${esc(b.name)} <span>ändern</span></button>
       <p>${best ? 'Dein Bestwert: ' + best : 'Noch kein Bestwert'}</p>
       <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><div class="sets">${[['tip', 'Zugtipp', tip], ['ton', 'Töne', ton], ['follow', 'Gegnerblätter', follow]].map(([d, n, on]) => `<button class="opt" role="switch" aria-checked="${on}" data-do="${d}"><span>${n}</span><i></i></button>`).join('')}</div><div class="acts"><button class="btn" data-do="tutor">Tutor</button><button class="btn" data-do="rules">Regeln</button></div><p class="ver">Version ${APP}, Stand ${STAND} Uhr</p></div>`;
@@ -328,7 +338,7 @@
     if (g.phase === 'over') { later(result, 700); return; }
     if (human()) return;
     later(() => {
-      const a = decide(g, 60, 250), p = g.players[g.cur], d = a.t === 'die' ? g.dice[a.k] : null;
+      const a = play(g, g.level || 'expert'), p = g.players[g.cur], d = a.t === 'die' ? g.dice[a.k] : null;
       const nm = `<i class="pn p${g.cur}">${esc(p.name)}</i> `;
       note = a.t === 'roll' ? nm + 'würfelt' : a.t === 'reroll' ? nm + bo(g.board, 'reroll') + ' würfelt nach' : a.t === 'pass' ? nm + 'ist fertig' :
         (a.t === 'bonus' ? nm + 'Bonus ' : g.phase === 'extra' ? nm + bo(g.board, 'extra') : nm) + moveIcon(g, a);
@@ -388,7 +398,7 @@
     const dice = at => q.dice.filter(d => d.at === at).map(d => `${dieOf(b, d.c).name} ${d.v}`).join(', ') || '–';
     const cells = (ar, st) => ar.type === 'grid' || ar.type === 'pyramid' ? st.map((r, y) => r.map((v, x) => { const n = (ar.cells || ar.rows)[y][x]; return n === null ? '·' : n === 'x' ? 'X' : v ? `[${n}]` : n; }).join(' ')).join(' / ') : ar.type === 'collect' ? ar.numbers.map((n, i) => `${n}:${st[i]}/${ar.need}`).join(' ') : st.join(' ') || 'leer';
     const fixed = b.id === 'riff' || b.id.startsWith('repo-'), { board, ...state } = q;
-    return [`Würfelameise-Stellung, App ${APP} (${STAND})`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}`,
+    return [`Würfelameise-Stellung, App ${APP} (${STAND})`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}${q.solo ? '' : ', Gegner ' + LNAME[q.level || 'expert']}`,
       `Reihenfolge: ${q.players.map((_, k) => q.players[((q.first || 0) + k) % q.players.length].name).join(', ')}`,
       `Würfel frei: ${dice('pool')} | Ameise: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
       ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Königinnen ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
@@ -450,7 +460,7 @@
 
   const shown = () => { if (g) { draw(); DO.menu(); } else home(); }; // nach dem Umschalten: Menü im Spiel oder Startseite
   const DO = {
-    start() { close(); clearTimeout(timer); g = newGame(opp, chosen(), Math.floor(Math.random() * (opp + 1))); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
+    start() { close(); clearTimeout(timer); g = newGame(opp, chosen(), Math.floor(Math.random() * (opp + 1))); g.level = level(g.board); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
     rounds, copystate: copyState, why: explain, tutor() { Tutor.list(); },
@@ -461,7 +471,7 @@
     menu() {
       if (T) return open('<h2>Tutor</h2><button class="btn go" data-do="close">Weiter üben</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-t="list">Zur Übersicht</button>');
       const sw = (act, name, on, text) => `<button class="opt" role="switch" aria-checked="${on}" data-do="${act}"><span><b>${name}</b><small>${text}</small></span><i></i></button>`;
-      open(`<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button>
+      open(`<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button>${g.solo ? '' : `<p class="lab">Spielstärke der Gegner</p>${levels(g.board)}`}
         ${sw('tip', 'Zugtipp', tip, 'zeigt nach deiner Wahl den Zug des Computers')}${sw('ton', 'Töne', ton, 'Würfel, Kreuze, Boni und dein Zug')}${g.solo ? '' : sw('follow', 'Gegnerblätter zeigen', follow, 'wechselt zum Blatt, das gerade dran ist')}
         <button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-do="ask">Partie abbrechen</button>`); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
@@ -477,6 +487,7 @@
     if (!b || b.disabled) return;
     const D = b.dataset;
     if (D.do) return DO[D.do]();
+    if (D.level) return setLevel(D.level);
     if (D.opp) { opp = +D.opp; save(OPP, opp); return home(); }
     if (D.view) { view = +D.view; return draw(); }
     if (D.val) { const s = layer.opts[+D.val]; close(); return choose(s); }

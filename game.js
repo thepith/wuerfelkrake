@@ -15,7 +15,7 @@
     ],
     rounds: { 1: 6, 2: 6, 3: 5, 4: 5 },
     gifts: ['reroll', 'extra', 'reroll', 'free:*', 'extra', null],
-    treasure: { points: 2, min: 12 }, trayFallback: true,
+    treasure: { points: 2, min: 12 }, trayFallback: true, level: 'medium',
     areas: [
       { id: 'koralle', name: 'Ameisenhügel', die: 'koralle', type: 'pyramid', half: true,
         rows: [[3, 6, 1, 4, 2, 5], [5, 2, 4, 6, 1], [1, 3, 6, 2]], points: [2, 5, 9],
@@ -78,6 +78,7 @@
       }
     }
     if (b.treasure !== undefined && !(isO(b.treasure) && int(b.treasure.points, 0, 100) && int(b.treasure.min, 0, 999))) err('treasure', 'points (0–100) und min (0–999) nötig');
+    if (b.level !== undefined && !['easy', 'medium', 'hard', 'expert'].includes(b.level)) err('level', 'easy, medium, hard oder expert nötig');
     if (b.trayFallback !== undefined && typeof b.trayFallback !== 'boolean') err('trayFallback', 'true oder false nötig');
     A.forEach((a, i) => {
       const p = `areas[${i}]`;
@@ -543,6 +544,23 @@
   }
   const decide = (g, n, ms) => { const L = legal(g); return L.length === 1 ? L[0] : analyse(g, n || 60, ms)[0].a; };
 
-  root.WK = { Q, playout, planOf, rngOf, FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet };
+  /* Spielstärke: easy verschätzt sich und verschwendet Würfel, medium folgt Faustregeln,
+     hard spielt wenige, expert viele Partien im Kopf zu Ende */
+  const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+  const levelOf = b => (LEVELS.includes(b.level) ? b.level : 'expert');
+  function play(g, level, rng) {
+    const L = legal(g);
+    if (L.length === 1) return L[0];
+    if (level === 'hard') return decide(g, 8, 250);
+    if (level !== 'easy' && level !== 'medium') return decide(g, 60, 250);
+    const b = g.board, p = g.players[g.cur], easy = level === 'easy', R = rng || Math.random, pick = g.phase === 'pick' && !g.pending.length, loss = pick ? lossOf(g.dice, g.picks) : () => 0, turns = planOf(g).length;
+    let best = null, bv = -1e9;
+    for (const a of L) if (a.s) { const v = est(b, p.sheet, a.s) - loss(a.k) * (easy ? 0.35 : 1) + (easy ? (R() - 0.5) * 12 : 0); if (v > bv) { bv = v; best = a; } }
+    if (pick && p.r > 0 && (!best || bv < (turns ? Q.reThr : Q.reLast))) return { t: 'reroll' };
+    if (g.phase === 'extra' && !g.pending.length && bv < (turns ? (easy ? 2 : Q.exThr + Q.exTurn * turns) : Q.exLast)) return { t: 'pass' };
+    return best || L[L.length - 1];
+  }
+
+  root.WK = { LEVELS, levelOf, play, Q, playout, planOf, rngOf, FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet };
   if (typeof module !== 'undefined') module.exports = root.WK;
 })(typeof window !== 'undefined' ? window : globalThis);
