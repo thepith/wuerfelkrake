@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 14; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 16:26'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 15; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 17:09'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -388,13 +388,15 @@
       `Reihenfolge: ${q.players.map((_, k) => q.players[((q.first || 0) + k) % q.players.length].name).join(', ')}`,
       `Würfel frei: ${dice('pool')} | Ameise: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
       ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Königinnen ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
-      `\nMein Zug: ${plain(moveName(q, w.a))}`, `Computer: ${plain(moveName(q, w.A))}`,
+      w.a ? `\nMein Zug: ${plain(moveName(q, w.a))}\nComputer: ${plain(moveName(q, w.A))}` : '',
       C ? `Vergleich (${C.n} Partien): ich ${C.a.total.toFixed(1)}, Computer ${C.b.total.toFixed(1)}, Unterschied ${C.diff.toFixed(2)} ± ${(2 * C.se).toFixed(2)}\n` + b.areas.map(ar => `  ${ar.name}: ${C.a.areas[ar.id].toFixed(1)} / ${C.b.areas[ar.id].toFixed(1)}`).join('\n') : '',
       '\nDaten:', JSON.stringify({ app: APP, blatt: b.id, a: w.a, A: w.A, g: fixed ? state : q })].filter(Boolean).join('\n');
   }
+  /* in „Warum?“ die Stellung vor dem Zug samt Vergleich, im Menü die aktuelle Stellung */
   async function copyState() {
-    if (!why) return;
-    const text = debugText(why), btn = layer.querySelector('[data-do="copystate"]'), box = layer.querySelector('#state');
+    const w = layer.querySelector('[data-why]') ? why : g && { g };
+    if (!w) return;
+    const text = debugText(w), btn = layer.querySelector('[data-do="copystate"]'), box = layer.querySelector('#state');
     try { await navigator.clipboard.writeText(text); if (btn) btn.textContent = '✓ Kopiert'; }
     catch (e) { if (box) { box.hidden = false; box.value = text; box.focus(); box.select(); } if (btn) btn.textContent = 'Text unten markieren und kopieren'; }
   }
@@ -450,8 +452,8 @@
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
     tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
     menu() {
-      if (T) return open('<h2>Tutor</h2><button class="btn go" data-do="close">Weiter üben</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-t="list">Zur Übersicht</button>');
-      open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="ask">Partie abbrechen</button>'); },
+      if (T) return open('<h2>Tutor</h2><button class="btn go" data-do="close">Weiter üben</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-t="list">Zur Übersicht</button>');
+      open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-do="ask">Partie abbrechen</button>'); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
     rules, close, result
   };

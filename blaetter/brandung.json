@@ -19,6 +19,7 @@
     "4": ["reroll", "extra", ["reroll", "extra"], "free:*", null]
   },
   "treasure": { "points": 3, "min": 15 },
+  "trayFallback": true,
   "areas": [
     {
       "id": "sterne", "name": "Mohnfeld", "die": "rot", "type": "grid", "half": true,

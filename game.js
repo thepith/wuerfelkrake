@@ -15,7 +15,7 @@
     ],
     rounds: { 1: 6, 2: 6, 3: 5, 4: 5 },
     gifts: ['reroll', 'extra', 'reroll', 'free:*', 'extra', null],
-    treasure: { points: 2, min: 12 },
+    treasure: { points: 2, min: 12 }, trayFallback: true,
     areas: [
       { id: 'koralle', name: 'Ameisenhügel', die: 'koralle', type: 'pyramid', half: true,
         rows: [[3, 6, 1, 4, 2, 5], [5, 2, 4, 6, 1], [1, 3, 6, 2]], points: [2, 5, 9],

@@ -7,6 +7,10 @@ if (!g.board) {
 }
 const show = a => a.t + (a.t === 'die' ? ` ${g.dice[a.k].c}=${g.dice[a.k].v}` : '') + (a.s ? ` -> ${W.areaOf(g.board, a.s.c).name} ${a.s.r === undefined ? '' : 'R' + (a.s.r + 1) + ' '}F${a.s.i + 1} Zahl ${a.s.v}` : '');
 const L = W.legal(g), same = (x, y) => JSON.stringify(x) === JSON.stringify(y), key = o => [o.t, o.k, o.s && [o.s.c, o.s.v, o.s.r, o.s.i]];
+if (!D.a) { // aus dem Menü kopiert: nur die Stellung
+  if (L.length > 1) W.analyse(g, 300, 0).forEach(c => console.log(c.value.toFixed(1), show(c.a), c.beaten ? '(nie besser)' : '')); else console.log('Nur ein Zug möglich:', L[0] ? show(L[0]) : 'Partie beendet');
+  process.exit();
+}
 const a = L.find(x => same(key(x), key(D.a))), A = L.find(x => same(key(x), key(D.A)));
 if (!a || !A) throw Error('Zug ist in dieser Stellung nicht erlaubt');
 const C = W.compare(g, a, A, N, 1e9);

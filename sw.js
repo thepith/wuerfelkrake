@@ -1,5 +1,5 @@
 /* Bei jeder Änderung VERSION erhöhen. Spielstände liegen in localStorage und bleiben unberührt. */
-const VERSION = 'wuerfelkrake-14';
+const VERSION = 'wuerfelkrake-15';
 const FILES = ['./', 'index.html', 'style.css', 'game.js', 'pdf.js', 'editor.js', 'tutor.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('wuerfelkrake-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
