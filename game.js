@@ -346,9 +346,12 @@
   }
 
   /* ---------- Computergegner: schnelle Schätzung + ausgespielte Partien ---------- */
+  /* Gewichte der schnellen Spielweise, mit der Partien zu Ende gespielt werden; abgestimmt mit test/abstimmen.js */
+  const Q = { reroll: 0.54, extra: 5.26, treasure: 0.105, weakest: 3.1, free: 7.1, line: 1, pyrBoth: 0.294, pyrOne: 0.045, half: 1.05, pairEnd: 2.94, pairOpen: 3.63, pairBonus: 0.4,
+    next: 0.35, slot: 0.45, rule: 15.8, wave: 1.63, same: 0.016, loss: 2.19, lossLate: 3.93, empty: 8.77, reThr: -0.12, reLast: 8.4, exThr: 6.1, exLast: 0.21, exTurn: 0.27 };
   function worth(b, B) {
     let t = 0;
-    for (const x of list(B)) if (x) t += x === 'reroll' ? 2 : x === 'extra' ? 4.5 : x === 'treasure' ? (b.treasure ? b.treasure.points * b.areas.length * 0.65 : 0) : x === 'weakest' ? 14 : 5.5;
+    for (const x of list(B)) if (x) t += x === 'reroll' ? Q.reroll : x === 'extra' ? Q.extra : x === 'treasure' ? (b.treasure ? b.treasure.points * b.areas.length * Q.treasure : 0) : x === 'weakest' ? Q.weakest : Q.free;
     return t;
   }
   function est(b, sh, s) { // ungefährer Nutzen eines Eintrags
@@ -359,7 +362,7 @@
       for (const l of linesOf(a)) {
         let k = 0, hit = false;
         for (const [y, x] of l.cells) { if (y === s.r && x === s.i) hit = true; else if (st[y][x]) k++; }
-        if (hit) v += (l.points + worth(b, l.bonus)) * (2 * k + 1) / (l.cells.length ** 2);
+        if (hit) v += (l.points + worth(b, l.bonus)) * Q.line * (2 * k + 1) / (l.cells.length ** 2);
       }
       return v;
     }
@@ -367,26 +370,26 @@
       let v = a.points[s.r] + worth(b, B[s.r] && B[s.r][s.i]);
       if (a.rows[s.r + 1]) for (const i of [s.i - 1, s.i]) if (a.rows[s.r + 1][i] !== undefined) {
         const other = st[s.r][i === s.i ? i + 1 : i];
-        v += (a.points[s.r + 1] + worth(b, B[s.r + 1] && B[s.r + 1][i])) * (other ? 0.5 : 0.16);
+        v += (a.points[s.r + 1] + worth(b, B[s.r + 1] && B[s.r + 1][i])) * (other ? Q.pyrBoth : Q.pyrOne);
       }
       return v;
     }
     if (a.type === 'collect') {
       const n = st.filter(x => x >= a.need).length, full = marg(a.points, n) + worth(b, B[s.i]), k = st[s.i];
-      return full * (2 * k + 1) / (a.need ** 2) + (k + 1 < a.need ? 1 : 0);
+      return full * (2 * k + 1) / (a.need ** 2) + (k + 1 < a.need ? Q.half : 0);
     }
     if (a.type === 'pairs') {
       const k = st.length;
-      if (k % 2) return a.factor * (Math.abs(st[k - 1] - s.v) - 1.6) + worth(b, B[(k - 1) / 2]);
+      if (k % 2) return a.factor * (Math.abs(st[k - 1] - s.v) - Q.pairEnd) + worth(b, B[(k - 1) / 2]);
       const m = a.sum ? 12 : 6;
-      return a.factor * (Math.max(s.v - 1, m - s.v) - 2.6) + 0.4 * worth(b, B[k / 2]);
+      return a.factor * (Math.max(s.v - 1, m - s.v) - Q.pairOpen) + Q.pairBonus * worth(b, B[k / 2]);
     }
     const k = st.length, m = a.sum ? 12 : 6;
-    let v = worth(b, B[k]) + 0.35 * worth(b, B[k + 1]);
-    if (a.score === 'count') v += marg(a.points, k); else v += (a.factor ? a.factor[k] : 1) * (s.v * (a.doubleSame && k && st[k - 1] === s.v ? 2 : 1) - m * 0.45);
+    let v = worth(b, B[k]) + Q.next * worth(b, B[k + 1]);
+    if (a.score === 'count') v += marg(a.points, k); else v += (a.factor ? a.factor[k] : 1) * (s.v * (a.doubleSame && k && st[k - 1] === s.v ? 2 : 1) - m * Q.slot) + (a.doubleSame ? Q.same * s.v : 0);
     if (a.rule && a.rule !== 'none' && k + 1 < a.length && s.v !== a.resetAfter) {
       const up = a.rule === 'up' || (a.rule === 'wave' && k % 2 === 0);
-      v += ((up ? m - s.v : s.v - 1) / (m - 1) - 0.5) * (a.rule === 'wave' ? 5 : 6);
+      v += ((up ? m - s.v : s.v - 1) / (m - 1) - 0.5) * (a.rule === 'wave' ? Q.wave : Q.rule);
     }
     return v;
   }
@@ -416,13 +419,13 @@
       if (picks >= 2) return 0;
       let pool = 0, lost = 0;
       for (let j = 0; j < 6; j++) if (j !== k && dice[j].at === 'pool') { pool++; if (dice[j].v < dice[k].v) lost++; }
-      return lost * (pool <= 2 ? 2 : 1.2) + (lost === pool ? 3 * (2 - picks) : 0);
+      return lost * (pool <= 2 ? Q.lossLate : Q.loss) + (pool && lost === pool ? Q.empty * (2 - picks) : 0);
     };
   }
-  function simExtras(b, p, dice, used, last) {
+  function simExtras(b, p, dice, used, last, turns) {
     while (p.x > 0) {
       const { best, v } = bestDie(b, p, dice, k => !used.includes(k));
-      if (!best || v < (last ? 0.1 : 6)) return;
+      if (!best || v < (last ? Q.exLast : Q.exThr + Q.exTurn * (turns || 0))) return;
       p.x--; used.push(best.k); simGain(b, p, mark(b, p.sheet, best.s));
     }
   }
@@ -432,7 +435,7 @@
       if (!pool.length) break;
       pool.forEach(d => { d.v = 1 + Math.floor(rng() * 6); });
       const { best, v } = bestDie(b, p, dice, k => dice[k].at === 'pool', lossOf(dice, picks));
-      if (p.r > 0 && v < (last ? 4 : 2.5)) { p.r--; continue; }
+      if (p.r > 0 && v < (last ? Q.reLast : Q.reThr)) { p.r--; continue; }
       picks++;
       if (!best) continue;
       const d = dice[best.k];
@@ -468,13 +471,13 @@
       simGain(b, p, mark(b, p.sheet, a.s).concat(a.t === 'bonus' ? g.pending.slice(1) : []));
     }
     if (mode === 'active') simActive(b, p, dice, picks, rng, last);
-    if (mode !== 'none') simExtras(b, p, dice, used, last);
+    if (mode !== 'none') simExtras(b, p, dice, used, last, plan.length);
     plan.forEach((t, i) => {
       if (Array.isArray(t)) return simGain(b, p, t);
       const end = i === plan.length - 1;
       dice = dice.map(d => ({ c: d.c, v: 0, at: 'pool' }));
       if (t === 'A') simActive(b, p, dice, 0, rng, end); else simPassive(b, p, dice, rng);
-      simExtras(b, p, dice, [], end);
+      simExtras(b, p, dice, [], end, plan.length - 1 - i);
     });
     return full ? p : score(b, p).total;
   }
@@ -540,6 +543,6 @@
   }
   const decide = (g, n, ms) => { const L = legal(g); return L.length === 1 ? L[0] : analyse(g, n || 60, ms)[0].a; };
 
-  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet };
+  root.WK = { Q, playout, planOf, rngOf, FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet };
   if (typeof module !== 'undefined') module.exports = root.WK;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 12; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 15:53'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 13; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 16:14'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -95,7 +95,7 @@
     if (g.phase === 'over') return 'Partie beendet';
     const p = g.players[g.cur];
     if (p.ai) return opening() ? `Ausgelost: ${p.name} beginnt.` : note || `${p.name} überlegt …`;
-    if (g.pending.length) return 'Bonus: ' + esc(bname(g.board, g.pending[0])) + '. Tippe auf ein leuchtendes Feld.';
+    if (g.pending.length) return `<span>Bonus: ${bonusIcon(g.board, g.pending[0])}<br>Tippe auf ein leuchtendes Feld.</span>`;
     if (sel !== null) return 'Tippe auf ein leuchtendes Feld.';
     const L = legal(g), none = !L.some(a => a.t === 'die');
     if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : opening() ? 'Ausgelost: Du beginnst.' : 'Du bist dran.' + recap();
@@ -115,7 +115,7 @@
     if (L.some(a => a.t === 'pass')) h += `<button class="btn go" data-do="pass">${g.phase === 'extra' ? 'Fertig' : 'Weiter'}</button>`;
     return h;
   }
-  const RULE = { up: 'höher', down: 'tiefer' };
+  const RULE = { up: '▲ höher', down: '▼ tiefer' };
   function info(b, ar) { // Kurzregel in der Kopfzeile
     const s = ar.sum ? ar.sum.map(d => esc(dieOf(b, d).name)).join(' + ') : '', eq = ar.strict ? '' : ' oder gleich';
     let t = '';
@@ -167,7 +167,9 @@
         const I = Array.from({ length: ar.length }, (_, i) => i);
         return (ar.score === 'count' ? scale(ar.points, st.length) : '') + '<div class="row">' + I.map(i => {
           const v = st[i], f = ar.factor ? ar.factor[i] : 1, m = f * (v && i && ar.doubleSame && st[i - 1] === v ? 2 : 1);
-          const empty = [ar.rule === 'wave' && i ? (i % 2 ? '▲' : '▼') : '', ar.min && ar.min[i] > 1 ? '≥' + ar.min[i] : '', f > 1 ? '×' + f : ''].filter(Boolean).join(' ');
+          // Pfeil: nächste Zahl höher oder tiefer; nach der Neustart-Zahl entfällt er
+          const dir = !i || (ar.resetAfter && st[i - 1] === ar.resetAfter) ? '' : ar.rule === 'up' || (ar.rule === 'wave' && i % 2) ? '▲' : ar.rule === 'down' || ar.rule === 'wave' ? '▼' : '';
+          const empty = [dir, ar.min && ar.min[i] > 1 ? '≥' + ar.min[i] : '', f > 1 ? '×' + f : ''].filter(Boolean).join(' ');
           return cell(ar.id, i, undefined, v ? (ar.score === 'count' && !(ar.rule && ar.rule !== 'none') ? '✓' : v) + (m > 1 ? `<small>×${m}</small>` : '') : empty, v ? 'on' : i === st.length ? '' : 'lock');
         }).join('') + '</div><div class="under">' + I.map(i => { return `<span>${st[i] ? '' : bo(b, ar.bonus && ar.bonus[i])}</span>`; }).join('') + '</div>';
       },
@@ -323,8 +325,9 @@
     if (human()) return;
     later(() => {
       const a = decide(g, 60, 250), p = g.players[g.cur], d = a.t === 'die' ? g.dice[a.k] : null;
-      note = a.t === 'roll' ? `${p.name} würfelt.` : a.t === 'reroll' ? `${p.name} würfelt nach.` : a.t === 'pass' ? `${p.name} ist fertig.` :
-        a.t === 'bonus' ? `${p.name} nutzt einen Bonus: ${esc(areaOf(g.board, a.s.c).name)} ${a.s.v}.` : `${p.name} nimmt ${esc(dieOf(g.board, d.c).name)} ${d.v}${dieOf(g.board, d.c).wild ? ' für ' + esc(areaOf(g.board, a.s.c).name) : ''}${g.phase === 'extra' ? ' als Extrawürfel' : ''}.`;
+      const nm = `<i class="pn p${g.cur}">${esc(p.name)}</i> `;
+      note = a.t === 'roll' ? nm + 'würfelt' : a.t === 'reroll' ? nm + bo(g.board, 'reroll') + ' würfelt nach' : a.t === 'pass' ? nm + 'ist fertig' :
+        (a.t === 'bonus' ? nm + 'Bonus ' : g.phase === 'extra' ? nm + bo(g.board, 'extra') : nm) + moveIcon(g, a);
       view = g.cur;
       const go = () => {
         aim = null;
@@ -349,22 +352,29 @@
   }
   const moveName = (q, a) => a.t === 'reroll' ? 'nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? 'keinen Extrawürfel einsetzen' : 'aussetzen')
     : (a.t === 'die' ? `${esc(dieOf(q.board, q.dice[a.k].c).name)} ${q.dice[a.k].v}` : `Zahl ${a.s.v}`) + ' → ' + fieldName(q.board, a.s);
+  /* Zug als Symbole: Würfel → farbiges Schild des Bereichs; der Text bleibt für Vorlesen und Kopieren */
+  const mini = (c, v) => `<span class="mini">${face(c, v)}</span>`;
+  const chip = (b, id) => { const ar = areaOf(b, id), c = colorOf(b, ar); return `<span class="chip" style="background:${c};color:${inkOn(c)}">${esc(ar.name)}</span>`; };
+  const moveIcon = (q, a) => `<span class="mv" role="img" aria-label="${moveName(q, a)}">` + (a.t === 'reroll' ? bo(q.board, 'reroll') + ' nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? bo(q.board, 'extra') + ' aufheben' : 'aussetzen')
+    : (a.t === 'die' ? mini(dieOf(q.board, q.dice[a.k].c).color, q.dice[a.k].v) : mini(colorOf(q.board, areaOf(q.board, a.s.c)), a.s.v)) + '→' + chip(q.board, a.s.c)) + '</span>';
+  const pcTag = '<b class="pct">PC</b>';
+  const bonusIcon = (b, x) => x.includes('|') ? x.split('|').map(y => bonusIcon(b, y)).join(' oder ') : bo(b, x) + (x.startsWith('free:') && x.split(':')[1] !== '*' ? chip(b, x.split(':')[1]) : ' ' + esc(bname(b, x)));
   const points = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
   // Zahl im selben Feld, die beweisbar nie schlechter ist (siehe dominates in game.js)
   const surely = (q, a, A) => a.t === 'bonus' && A.t === 'bonus' && a.s.c === A.s.c && a.s.i === A.s.i && a.s.r === A.s.r && dominates(areaOf(q.board, a.s.c), q.players[q.cur].sheet[a.s.c], A.s.v, a.s.v);
   function tell(a) { // eigene Wahl mit der Empfehlung vergleichen
     const top = analyse(g, 150, 450, a)[0].a;
     why = null;
-    if (same(top, a)) return 'Tipp: Der Computer hätte genauso gespielt.';
+    if (same(top, a)) return `<span>${pcTag} ✓ genauso</span>`;
     if (surely(g, a, top)) {
       why = { g: JSON.parse(JSON.stringify(g)), a, A: top };
-      return `<span>Computer: Zahl ${top.s.v} statt ${a.s.v}, denn sie ist hier nie schlechter. <u>Warum?</u></span>`;
+      return `<span>${pcTag} ${moveIcon(g, top)} nie schlechter <u>Warum?</u></span>`;
     }
     // Gegenprobe mit neuen Würfelfolgen: nur ein klarer Unterschied wird zum Vorschlag
     const D = compare(g, a, top, 300, 450);
-    if (D.diff < 1 || D.diff < 2 * D.se) return 'Tipp: Gute Wahl. Der Computer findet nichts klar Besseres.';
+    if (D.diff < 1 || D.diff < 2 * D.se) return `<span>${pcTag} ✓ Gute Wahl, nichts klar Besseres</span>`;
     why = { g: JSON.parse(JSON.stringify(g)), a, A: top };
-    return `<span>Computer: ${moveName(g, top)} (etwa ${points(Math.round(D.diff))} mehr) <u>Warum?</u></span>`;
+    return `<span>${pcTag} ${moveIcon(g, top)} <b>+${Math.round(D.diff)} P</b> <u>Warum?</u></span>`;
   }
   const num = (x, sign) => { const r = Math.round(x * 10) / 10; return (sign && r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ','); };
   const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
@@ -401,7 +411,7 @@
       const T = [], safe = surely(q, w.a, w.A);
       if (safe) { const ar = areaOf(b, w.a.s.c); T.push(`<b>Spielraum:</b> ${ar.type === 'row' && ar.rule && ar.rule !== 'none' ? `Nach der ${w.A.s.v} ist im nächsten Feld jede Zahl erlaubt, die auch nach der ${w.a.s.v} ginge, und die Punkte sind mindestens gleich.` : `Die ${w.A.s.v} bringt in diesem Feld mindestens so viele Punkte und hat keinen Nachteil.`}`); }
       if (M.now !== P.now) T.push(`<b>Sofort:</b> Dein Zug bringt direkt ${points(M.now)}, der des Computers ${points(P.now)}.${P.now < M.now && sure ? ' Sein Vorteil kommt also erst später.' : ''}`);
-      const bon = e => e.bonus.length ? und(e.bonus.map(x => esc(bname(b, x)))) : 'keinen';
+      const bon = e => e.bonus.length ? und(e.bonus.map(x => bonusIcon(b, x))) : 'keinen';
       if (M.bonus.length || P.bonus.length) T.push(`<b>Bonus:</b> Du löst ${bon(M)} aus, der Computer ${bon(P)}.`);
       if (M.pick && P.pick && q.picks < 2 && M.left !== P.left) T.push(`<b>Würfel:</b> Nach deinem Zug bleiben dir ${M.left} zum Weiterwürfeln, nach dem des Computers ${P.left}. Kleinere Würfel wandern aufs Tablett.`);
       if (w.A.t === 'reroll') T.push('<b>Nachwürfeln:</b> Der Computer erwartet von einem neuen Wurf mehr als von den jetzigen Würfeln.');
@@ -409,9 +419,10 @@
       if (sure && plus.length) T.push(`<b>Bis zum Ende:</b> Der Vorsprung entsteht vor allem bei ${und(plus.map(part))}.${minus.length ? ` Dafür holt er weniger bei ${und(minus.map(part))}.` : ''}`);
       if (Math.abs(C.b.fields - C.a.fields) >= 0.3) T.push(`<b>Ketten:</b> Mit dem Zug des Computers werden bis zum Ende im Schnitt ${num(Math.abs(C.b.fields - C.a.fields))} Felder ${C.b.fields > C.a.fields ? 'mehr' : 'weniger'} gefüllt.`);
       const verdict = safe && !sure ? `Die ${w.A.s.v} ist hier <b>nie schlechter</b> als die ${w.a.s.v}. Im Schnitt macht es in dieser Lage aber nur wenig aus.` : sure ? `Der Zug des Computers bringt im Schnitt etwa <b>${num(C.diff)} Punkte mehr</b>.` : C.diff < -2 * C.se && C.diff <= -0.5 ? `Genauer nachgerechnet ist <b>dein Zug besser</b>, im Schnitt um etwa ${num(-C.diff)} Punkte.` : 'Genauer nachgerechnet sind beide Züge <b>etwa gleich gut</b>. Der Unterschied liegt im Bereich des Zufalls.';
+      const fieldOf = a => a.s ? fieldName(b, a.s).slice(esc(areaOf(b, a.s.c).name).length + 2) : '';
       const marks = [[w.a.s, 'me', 'Du'], [w.A.s, 'pc', 'PC']].filter(m => m[0]);
       open(`<div data-why><h2>Warum dieser Zug?</h2><p>${verdict}</p>
-        <dl class="moves"><dt class="me">Du</dt><dd>${moveName(q, w.a)}</dd><dt class="pc">PC</dt><dd>${moveName(q, w.A)}</dd></dl>
+        <dl class="moves"><dt class="me">Du</dt><dd>${moveIcon(q, w.a)}<small>${fieldOf(w.a)}</small></dd><dt class="pc">PC</dt><dd>${moveIcon(q, w.A)}<small>${fieldOf(w.A)}</small></dd></dl>
         ${T.length ? `<ul class="why">${T.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
         <h3>Punkte am Ende, im Schnitt</h3><table class="cmp"><tr><th></th><th>Du</th><th>PC</th><th>Diff.</th></tr>${[...rows, ['Summe', C.a.total, C.b.total]].map(r => `<tr><td>${r[0]}</td><td>${num(r[1])}</td><td>${num(r[2])}</td><td class="${r[2] - r[1] >= 0.5 ? 'up' : r[2] - r[1] <= -0.5 ? 'down' : ''}">${num(r[2] - r[1], true)}</td></tr>`).join('')}</table>
         <h3>Blatt vor dem Zug</h3><div class="prev">${sheet(q.players[q.cur], b, [], marks)}</div>
@@ -423,7 +434,7 @@
   function answer(a) {
     T.done = Tutor.judge(T, a); sel = null; view = 0;
     why = T.done.same ? null : { g: JSON.parse(JSON.stringify(g)), a, A: T.top };
-    hint = why ? `<span>Computer: ${moveName(g, T.top)} <u>Warum?</u></span>` : `<span>${T.L.rule}</span>`;
+    hint = why ? `<span>${pcTag} ${moveIcon(g, T.top)} <u>Warum?</u></span>` : `<span>${T.L.rule}</span>`;
     draw(); app.scrollTop = 0;
   }
   function mine(a) {
