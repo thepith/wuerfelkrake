@@ -179,17 +179,18 @@
     };
     const T = b.treasure && JSON.stringify(b).includes('"treasure"', JSON.stringify(b).indexOf('"areas"')), K = JSON.stringify(b).includes('"weakest"');
     return `<section class="sheet" aria-label="Blatt von ${esc(p.name || '')}">
-      <div class="stock"><span>${bo(b, 'reroll')} ${p.r}${T && K ? '' : ' Nachwürfeln'}</span><span>${bo(b, 'extra')} ${p.x}${T && K ? '' : ' Extrawürfel'}</span>${T ? `<span>${bo(b, 'treasure')} ${p.s} = ${o.treasure}</span>` : ''}${K ? `<span>${bo(b, 'weakest')} ${p.w} = ${o.weakest}</span>` : ''}</div>
+      <div class="stock">${p.ai ? `<b class="owner">${esc(p.name)}</b>` : ''}<span>${bo(b, 'reroll')} ${p.r}${T && K ? '' : ' Nachwürfeln'}</span><span>${bo(b, 'extra')} ${p.x}${T && K ? '' : ' Extrawürfel'}</span>${T ? `<span>${bo(b, 'treasure')} ${p.s} = ${o.treasure}</span>` : ''}${K ? `<span>${bo(b, 'weakest')} ${p.w} = ${o.weakest}</span>` : ''}</div>
       ${b.areas.map(ar => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} t-${ar.type}" style="--c:${c};--i:${inkOn(c)}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
     </section>`;
   }
   function draw() {
     if (!g) return home();
+    document.body.dataset.p = view; // Farbe der Person, deren Blatt zu sehen ist
     const arms = g.dice.map((d, k) => ({ d, k })).filter(e => e.d.at === 'arm').sort((a, b) => a.d.n - b.d.n);
     const pos = [[5, 26], [64, 44], [123, 26]];
     const tray = g.dice.map((d, k) => k).filter(k => g.dice[k].at === 'tray');
     const st = app.scrollTop;
-    app.innerHTML = `<header class="top">${g.players.map((p, i) => `<button class="who ${i === view ? 'view' : ''} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}"><span>${p.name}</span><b>${score(g.board, p).total}</b></button>`).join('')}
+    app.innerHTML = `<header class="top">${g.players.map((p, i) => `<button class="who p${i} ${i === view ? 'view' : ''} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}"><span>${p.name}</span><b>${score(g.board, p).total}</b></button>`).join('')}
       <div class="who"><span>Runde</span><b>${Math.min(g.round + 1, g.rounds)}/${g.rounds}</b></div><button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
       <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
@@ -198,6 +199,7 @@
     app.scrollTop = st; spin = false; fresh = null;
   }
   function home() {
+    document.body.dataset.p = 0;
     const b = chosen(), best = load(BEST, {})[b.id + '-' + opp];
     app.innerHTML = `<div class="home">${krakeBig}<h1>Würfelkrake</h1><p>Wie viele Computergegner?</p>
       <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
