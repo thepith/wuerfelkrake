@@ -1,4 +1,4 @@
-/* Würfelkrake – Blätter verwalten, bearbeiten, laden und speichern */
+/* Würfelameise – Blätter verwalten, bearbeiten, laden und speichern */
 window.WKEditor = function (ctx) {
   'use strict';
   const { app, esc, load, save, own, repo, broken, chosen, store, sheet, open, close, KEYS, DO } = ctx, { RIFF, FORMAT, check, newSheet } = WK;
@@ -18,13 +18,15 @@ window.WKEditor = function (ctx) {
     const A = Array.isArray(x), n = ind + '  ';
     return (A ? '[' : '{') + '\n' + Object.keys(x).map(k => n + (A ? '' : JSON.stringify(k) + ': ') + pretty(x[k], n)).join(',\n') + '\n' + ind + (A ? ']' : '}');
   }
-  async function exportBoard(b) {
-    const text = pretty(b) + '\n', file = new File([text], fileName(b), { type: 'application/json' });
+  const exportBoard = b => share(new File([pretty(b) + '\n'], fileName(b), { type: 'application/json' }));
+  const pdfName = b => b.name.replace(/[^\p{L}\d._ -]+/gu, ' ').trim().replace(/\s+/g, ' ') || 'Blatt';
+  const exportPdf = (b, per) => share(new File([WKPdf.make(b, per)], `${pdfName(b)} Spielblatt.pdf`, { type: 'application/pdf' }));
+  async function share(file) {
     if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(file); a.download = fileName(b); document.body.append(a); a.click(); a.remove();
+    a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
   const freeId = id => { id = id.replace(/^repo-(?=[a-z0-9])/, ''); const used = [RIFF.id, ...Object.keys(load(KEYS.SHEETS, {}))]; if (!used.includes(id)) return id; let n = 2; while (used.includes(id.slice(0, 34) + '-' + n)) n++; return id.slice(0, 34) + '-' + n; };
@@ -50,7 +52,7 @@ window.WKEditor = function (ctx) {
       ${D ? `<div class="card warn"><b>Nicht gespeicherter Entwurf: ${esc(D.name || 'ohne Namen')}</b><div class="btns"><button class="btn sm go" data-e="resume">Weiter bearbeiten</button><button class="btn sm" data-e="drop">Verwerfen</button></div></div>` : ''}
       ${ctx.boards().map(b => `<div class="card ${b.id === cur ? 'cur' : ''}"><b>${esc(b.name)}</b>${mineOnly(b) ? '' : `<i class="src">${b.id === 'riff' ? 'Standard' : 'aus dem Repo'}</i>`}<small>${b.areas.map(a => esc(a.name)).join(', ')}</small>
         <div class="btns"><button class="btn sm ${b.id === cur ? 'go' : ''}" data-e="use" data-id="${b.id}">${b.id === cur ? 'Ausgewählt' : 'Auswählen'}</button>${!mineOnly(b) ? '' : `<button class="btn sm" data-e="edit" data-id="${b.id}">Bearbeiten</button>`}
-        <button class="btn sm" data-e="copy" data-id="${b.id}">Kopieren</button><button class="btn sm" data-e="export" data-id="${b.id}">Speichern als Datei</button>${!mineOnly(b) ? '' : `<button class="btn sm" data-e="askdel" data-id="${b.id}">Löschen</button>`}</div></div>`).join('')}
+        <button class="btn sm" data-e="copy" data-id="${b.id}">Kopieren</button><button class="btn sm" data-e="export" data-id="${b.id}">Speichern als Datei</button><button class="btn sm" data-e="print" data-id="${b.id}">Drucken (PDF)</button>${!mineOnly(b) ? '' : `<button class="btn sm" data-e="askdel" data-id="${b.id}">Löschen</button>`}</div></div>`).join('')}
       ${broken.map(([n, E]) => `<div class="card warn"><b>blaetter/${esc(n)}</b><small>Diese Datei im Repo ist fehlerhaft:</small><ul class="errs">${E.slice(0, 5).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`).join('')}
       <button class="btn go" data-e="new">Neues Blatt</button>
       <label class="btn file">JSON-Datei laden<input type="file" id="file" accept=".json,application/json,text/plain"></label>
@@ -75,7 +77,7 @@ window.WKEditor = function (ctx) {
     const one = (k, lab) => {
       const cur = L[k] || '', many = cur.includes('|'), [f, id, n] = many ? [] : cur.split(':'), base = many ? 'choice' : f === 'free' ? 'free:' + id : cur;
       const parts = Object.fromEntries(many ? cur.split('|').map(x => { const [, a, v] = x.split(':'); return [a, v || 'frei']; }) : []);
-      return `<label><span>${lab}</span><select id="f-${path}-${k}" data-p="${path}" data-k="bonus" data-n="${k}">${[['', '–'], ['reroll', '↻ Nachwürfeln'], ['extra', '+1 Extrawürfel'], ['treasure', '◆ Schatz'], ['weakest', 'Seestern: wie schwächster Bereich'], ['free:*', '★ freies Feld, egal wo'], ...B.areas.map(a => ['free:' + a.id, 'freies Feld: ' + a.name]), ...(B.areas.length > 1 ? [['choice', '? Auswahl aus mehreren Bereichen']] : [])].map(([a, t]) => opt(a, t, base)).join('')}</select>${f === 'free' ? `<select aria-label="Zahl" data-p="${path}" data-k="bonusnum" data-n="${k}" id="f-${path}-${k}n">${opt('', 'Zahl frei wählbar', n || '')}${Array.from({ length: 12 }, (_, i) => opt(i + 1, 'Zahl ' + (i + 1), n || '')).join('')}</select>` : ''}</label>` + (many ? `<fieldset><legend>Zur Auswahl</legend>${[...B.areas.map(a => [a.id, a.name]), ...(parts['*'] ? [['*', 'Alle Bereiche']] : [])].map(([a, t]) => `<label><span>${esc(t)}</span><select data-p="${path}" data-k="choice" data-n="${k}" data-area="${a}" id="f-${path}-${k}-${a}">${[['', 'nein'], ['frei', 'ja, Zahl frei wählbar'], ...Array.from({ length: 12 }, (_, i) => [i + 1, 'ja, Zahl ' + (i + 1)])].map(([v, x]) => opt(v, x, parts[a] || '')).join('')}</select></label>`).join('')}</fieldset>` : '');
+      return `<label><span>${lab}</span><select id="f-${path}-${k}" data-p="${path}" data-k="bonus" data-n="${k}">${[['', '–'], ['reroll', '↻ Nachwürfeln'], ['extra', '+1 Extrawürfel'], ['treasure', '◆ Schatz'], ['weakest', 'Königin: wie schwächster Bereich'], ['free:*', '★ freies Feld, egal wo'], ...B.areas.map(a => ['free:' + a.id, 'freies Feld: ' + a.name]), ...(B.areas.length > 1 ? [['choice', '? Auswahl aus mehreren Bereichen']] : [])].map(([a, t]) => opt(a, t, base)).join('')}</select>${f === 'free' ? `<select aria-label="Zahl" data-p="${path}" data-k="bonusnum" data-n="${k}" id="f-${path}-${k}n">${opt('', 'Zahl frei wählbar', n || '')}${Array.from({ length: 12 }, (_, i) => opt(i + 1, 'Zahl ' + (i + 1), n || '')).join('')}</select>` : ''}</label>` + (many ? `<fieldset><legend>Zur Auswahl</legend>${[...B.areas.map(a => [a.id, a.name]), ...(parts['*'] ? [['*', 'Alle Bereiche']] : [])].map(([a, t]) => `<label><span>${esc(t)}</span><select data-p="${path}" data-k="choice" data-n="${k}" data-area="${a}" id="f-${path}-${k}-${a}">${[['', 'nein'], ['frei', 'ja, Zahl frei wählbar'], ...Array.from({ length: 12 }, (_, i) => [i + 1, 'ja, Zahl ' + (i + 1)])].map(([v, x]) => opt(v, x, parts[a] || '')).join('')}</select></label>`).join('')}</fieldset>` : '');
     };
     return one(0, label) + (L.length ? one(1, 'und') : '');
   }
@@ -197,6 +199,8 @@ window.WKEditor = function (ctx) {
     conflict() { open('<h2>Es gibt noch einen Entwurf</h2><p>Bearbeite ihn zuerst weiter oder verwirf ihn in der Übersicht.</p><button class="btn go" data-do="close">Gut</button>'); },
     copy(d) { const b = copy(ctx.boards().find(x => x.id === d.id)); b.id = freeId(b.id); b.name = (b.name + ' Kopie').slice(0, 40); store(b); list(); },
     export(d) { exportBoard(ctx.boards().find(x => x.id === d.id)); },
+    print(d) { const b = ctx.boards().find(x => x.id === d.id); open(`<h2>„${esc(b.name)}“ drucken</h2><p>Das PDF hat nur Umrisse und Schrift, damit wenig Tinte verbraucht wird. Die Buchstaben A, B, C … stehen für die Bereiche, es ist also auch schwarzweiß lesbar.</p><button class="btn go" data-e="pdf" data-per="2" data-id="${b.id}">2 Blätter pro A4-Seite</button><button class="btn" data-e="pdf" data-per="1" data-id="${b.id}">1 großes Blatt pro Seite</button><button class="btn" data-do="close">Zurück</button>`); },
+    pdf(d) { const b = ctx.boards().find(x => x.id === d.id); close(); exportPdf(b, +d.per); },
     askdel(d) { const b = own().find(x => x.id === d.id); open(`<h2>„${esc(b.name)}“ löschen?</h2><p>Das Blatt ist dann weg, wenn du es nicht als Datei gesichert hast. Eine laufende Partie damit kannst du noch zu Ende spielen.</p><button class="btn go" data-do="close">Behalten</button><button class="btn" data-e="del" data-id="${b.id}">Löschen</button>`); },
     del(d) { const o = load(KEYS.SHEETS, {}); delete o[d.id]; save(KEYS.SHEETS, o); close(); list(); },
     new() {

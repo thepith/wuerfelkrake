@@ -1,2 +1,2 @@
-{"name":"Würfelkrake","short_name":"Würfelkrake","lang":"de","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0b4a55","theme_color":"#0b4a55",
+{"name":"Würfelameise","short_name":"Würfelameise","lang":"de","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#35522c","theme_color":"#35522c",
 "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

@@ -1,4 +1,4 @@
-/* Würfelkrake – Regeln, Blattprüfung und Computergegner, ohne Oberfläche.
+/* Würfelameise – Regeln, Blattprüfung und Computergegner, ohne Oberfläche.
    Aufbau der Blätter: docs/blatt-format.md */
 (function (root) {
   'use strict';
@@ -7,25 +7,25 @@
   const list = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
   const RIFF = {
-    format: FORMAT, version: 1, id: 'riff', name: 'Riff',
+    format: FORMAT, version: 1, id: 'riff', name: 'Waldboden',
     dice: [
-      { id: 'koralle', name: 'Koralle', color: '#f0695a' }, { id: 'muschel', name: 'Muschel', color: '#f2b03d' },
-      { id: 'tang', name: 'Tang', color: '#5cb85a' }, { id: 'krebs', name: 'Krebs', color: '#35b3cf' },
-      { id: 'tinte', name: 'Tinte', color: '#8b7be0' }, { id: 'perle', name: 'Perle', color: '#fbf7ee', wild: true }
+      { id: 'koralle', name: 'Beere', color: '#f0695a' }, { id: 'muschel', name: 'Honig', color: '#f2b03d' },
+      { id: 'tang', name: 'Moos', color: '#5cb85a' }, { id: 'krebs', name: 'Tau', color: '#35b3cf' },
+      { id: 'tinte', name: 'Veilchen', color: '#8b7be0' }, { id: 'perle', name: 'Zucker', color: '#fbf7ee', wild: true }
     ],
     rounds: { 1: 6, 2: 6, 3: 5, 4: 5 },
     gifts: ['reroll', 'extra', 'reroll', 'free:*', 'extra', null],
     treasure: { points: 2, min: 12 },
     areas: [
-      { id: 'koralle', name: 'Koralle', die: 'koralle', type: 'pyramid', half: true,
+      { id: 'koralle', name: 'Ameisenhügel', die: 'koralle', type: 'pyramid', half: true,
         rows: [[3, 6, 1, 4, 2, 5], [5, 2, 4, 6, 1], [1, 3, 6, 2]], points: [2, 5, 9],
         bonus: [[null, null, null, null, null, null], [null, 'reroll', null, 'extra', null], ['free:krebs', 'free:tinte', 'free:tang', 'free:muschel']] },
-      { id: 'muschel', name: 'Muscheln', die: 'muschel', type: 'collect', half: true, numbers: [1, 2, 3, 4, 5, 6], need: 2,
+      { id: 'muschel', name: 'Honigvorrat', die: 'muschel', type: 'collect', half: true, numbers: [1, 2, 3, 4, 5, 6], need: 2,
         points: [4, 9, 15, 22, 30, 40], bonus: ['free:tang', 'reroll', 'treasure', 'extra', 'free:tinte', 'free:koralle'] },
-      { id: 'tang', name: 'Tang', die: 'tang', type: 'row', length: 10, rule: 'wave', score: 'count',
+      { id: 'tang', name: 'Moospfad', die: 'tang', type: 'row', length: 10, rule: 'wave', score: 'count',
         points: [1, 3, 5, 8, 11, 15, 20, 26, 33, 41], bonus: [null, null, 'reroll', null, 'free:krebs', null, 'extra', 'free:koralle', null, 'treasure'] },
-      { id: 'krebs', name: 'Krebs', die: 'krebs', type: 'pairs', length: 5, factor: 2, bonus: ['reroll', 'free:muschel', 'extra', 'treasure', 'free:tang'] },
-      { id: 'tinte', name: 'Tinte', die: 'tinte', type: 'row', length: 7, rule: 'none', score: 'sum', doubleSame: true,
+      { id: 'krebs', name: 'Tautropfen', die: 'krebs', type: 'pairs', length: 5, factor: 2, bonus: ['reroll', 'free:muschel', 'extra', 'treasure', 'free:tang'] },
+      { id: 'tinte', name: 'Veilchen', die: 'tinte', type: 'row', length: 7, rule: 'none', score: 'sum', doubleSame: true,
         bonus: [null, 'reroll', null, 'free:koralle', 'extra', 'treasure', 'free:muschel'] }
     ]
   };
@@ -231,7 +231,7 @@
 
   /* first: wer jede Runde beginnt (0 = Mensch); ältere Spielstände ohne first beginnen bei 0 */
   function newGame(opponents, board, first) {
-    const b = JSON.parse(JSON.stringify(board || RIFF)), names = ['Du', 'Koralla', 'Toni', 'Blubb'], n = opponents + 1;
+    const b = JSON.parse(JSON.stringify(board || RIFF)), names = ['Du', 'Emsa', 'Toni', 'Krabbel'], n = opponents + 1;
     const g = {
       v: 2, board: b, round: 0, rounds: b.rounds[n], first: (first || 0) % n, active: 0, cur: 0, phase: 'roll', picks: 0, solo: n === 1,
       players: names.slice(0, n).map((name, i) => ({ name, ai: i > 0, sheet: newSheet(b), r: 0, x: 0, s: 0, w: 0 })),

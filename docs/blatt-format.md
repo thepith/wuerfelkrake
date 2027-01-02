@@ -1,4 +1,4 @@
-# Blattformat der Würfelkrake (JSON)
+# Blattformat der Würfelameise (JSON)
 
 Ein Spielblatt ist eine JSON-Datei. Du kannst sie im Editor der App erstellen oder von Hand schreiben und in der App unter **Blatt ändern → JSON-Datei laden** öffnen. Ein vollständiges Beispiel liegt in [`blaetter/brandung.json`](../blaetter/brandung.json).
 
@@ -23,6 +23,7 @@ Diese Seite beschreibt Version 1 des Formats.
 15. [Fehlermeldungen](#15-fehlermeldungen)
 16. [Speicherort und Weitergabe](#16-speicherort-und-weitergabe)
 17. [Blätter über das Repo bereitstellen](#17-blätter-über-das-repo-bereitstellen)
+18. [Blätter drucken](#18-blätter-drucken)
 
 ## 1. Kleinstes gültiges Blatt
 
@@ -120,7 +121,7 @@ Ein Bonus ist ein Text. An jeder Stelle darf statt eines Bonus auch eine Liste s
 | `"reroll"` | ↻ einmal alle noch freien Würfel neu werfen |
 | `"extra"` | +1 am Ende des eigenen Zuges oder nach der Wahl vom Tablett einen beliebigen der sechs Würfel zusätzlich nutzen, jeden nur einmal |
 | `"treasure"` | ◆ Schatz, Wert siehe unten |
-| `"weakest"` | Seestern: zählt am Ende so viele Punkte wie der schwächste Bereich |
+| `"weakest"` | Königin: zählt am Ende so viele Punkte wie der schwächste Bereich |
 | `"free:BEREICH"` | sofort ein Feld in diesem Bereich füllen, Zahl frei wählbar |
 | `"free:BEREICH:ZAHL"` | sofort genau diese Zahl (1–12) in diesem Bereich eintragen |
 | `"free:*"` | sofort ein Feld in einem beliebigen Bereich füllen |
@@ -178,7 +179,7 @@ Eine Linie ist `{ "points": ZAHL, "bonus": BONUS }`, beides ist freiwillig. Punk
 
 ```json
 {
-  "id": "sterne", "name": "Korallenbank", "die": "rot", "type": "grid", "half": true,
+  "id": "sterne", "name": "Mohnfeld", "die": "rot", "type": "grid", "half": true,
   "cells": [
     [2, 5, 1],
     [6, "x", 3],
@@ -232,7 +233,7 @@ Mindestwerte, Punkte nach Anzahl:
 
 ```json
 {
-  "id": "gischt", "name": "Gischt", "die": "gruen", "type": "row", "length": 5,
+  "id": "gischt", "name": "Kleewiese", "die": "gruen", "type": "row", "length": 5,
   "min": [2, 4, 1, 3, 5], "score": "count", "points": [2, 5, 9, 14, 20],
   "bonus": [null, null, "extra", null, "treasure"]
 }
@@ -242,7 +243,7 @@ Summe mit Multiplikatoren:
 
 ```json
 {
-  "id": "kiesel", "name": "Kiesel", "die": "grau", "type": "row", "length": 5,
+  "id": "kiesel", "name": "Kieselweg", "die": "grau", "type": "row", "length": 5,
   "factor": [1, 1, 2, 1, 3], "score": "sum"
 }
 ```
@@ -269,7 +270,7 @@ Jede Zahl muss mehrmals gewählt werden, bis sie voll ist.
 
 ```json
 {
-  "id": "burgen", "name": "Sandburgen", "die": "gelb", "type": "collect",
+  "id": "burgen", "name": "Pollenkammern", "die": "gelb", "type": "collect",
   "numbers": [1, 2, 3, 4, 5, 6], "need": 2,
   "points": [5, 11, 18, 26, 35, 45],
   "bonus": ["reroll", null, "extra", null, "weakest", "treasure"]
@@ -288,7 +289,7 @@ Ein Feld ist erst erreichbar, wenn die beiden Felder darunter angekreuzt sind.
 
 ```json
 {
-  "id": "riff", "name": "Riff", "die": "rot", "type": "pyramid",
+  "id": "riff", "name": "Hügel", "die": "rot", "type": "pyramid",
   "rows": [[3, 6, 1, 4], [5, 2, 4], [1, 3]],
   "points": [2, 5, 9],
   "bonus": [[null, null, null, null], [null, "reroll", null], ["extra", "treasure"]]
@@ -306,7 +307,7 @@ Zahlen werden von links nach rechts eingetragen, je zwei bilden ein Paar. Es zä
 | `bonus` | nein | Bonus je volles Paar, `length` Einträge |
 
 ```json
-{ "id": "krebs", "name": "Krebs", "die": "blau", "type": "pairs", "length": 4, "factor": 2 }
+{ "id": "krebs", "name": "Tautropfen", "die": "blau", "type": "pairs", "length": 4, "factor": 2 }
 ```
 
 Ein Paar aus 6 und 1 bringt hier (6 − 1) × 2 = 10 Punkte. Ein halbes Paar zählt nicht.
@@ -315,7 +316,7 @@ Ein Paar aus 6 und 1 bringt hier (6 − 1) × 2 = 10 Punkte. Ein halbes Paar zä
 
 1. Punkte aller Bereiche addieren.
 2. Je Schatz `treasure.points` für jeden Bereich mit mindestens `treasure.min` Punkten.
-3. Je Seestern (`weakest`) die Punkte des schwächsten Bereichs. Hat ein Bereich 0 Punkte, sind alle Seesterne wertlos.
+3. Je Königin (`weakest`) die Punkte des schwächsten Bereichs. Hat ein Bereich 0 Punkte, sind alle Königinnen wertlos.
 
 Übrige Nachwürfel- und Extrawürfel-Boni zählen nicht.
 
@@ -381,4 +382,8 @@ Jede `.json`-Datei direkt im Ordner [`blaetter/`](../blaetter) erscheint automat
 - `blaetter/index.json` erzeugt GitHub Pages selbst. Bitte nicht ändern.
 - Das Repo und die App sind öffentlich. Lege hier nur eigene Entwürfe ab, keine Blätter gekaufter Spiele.
 
-**Startblatt:** In `blaetter/startblatt.txt` steht, welches Blatt alle sehen, die noch keins ausgewählt haben. Trage dort nur den Dateinamen ohne `.json` ein, zum Beispiel `brandung`, oder `riff` für das eingebaute Blatt. Wer selbst ein Blatt ausgewählt hat, behält es. Gibt es die Datei nicht oder ist sie fehlerhaft, gilt „Riff“.
+**Startblatt:** In `blaetter/startblatt.txt` steht, welches Blatt alle sehen, die noch keins ausgewählt haben. Trage dort nur den Dateinamen ohne `.json` ein, zum Beispiel `brandung`, oder `riff` für das eingebaute Blatt. Wer selbst ein Blatt ausgewählt hat, behält es. Gibt es die Datei nicht oder ist sie fehlerhaft, gilt „Waldboden“.
+
+## 18. Blätter drucken
+
+In der Blattübersicht erzeugt **Drucken (PDF)** eine A4-Seite mit einem großen oder zwei kleinen Blättern. Gedruckt werden nur Umrisse und Schrift. Jeder Bereich hat einen Buchstaben, ein Kästchen mit `B5` bedeutet also: in Bereich B eine 5 eintragen. `?` steht für einen beliebigen Bereich.

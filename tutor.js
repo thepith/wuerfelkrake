@@ -1,4 +1,4 @@
-/* Würfelkrake – Tutor: Lektionen mit Übungsstellungen, die auf dem gewählten Blatt erzeugt werden */
+/* Würfelameise – Tutor: Lektionen mit Übungsstellungen, die auf dem gewählten Blatt erzeugt werden */
 (function (root) {
   'use strict';
   const W = root.WK || require('./game.js');
@@ -18,9 +18,9 @@
       why: 'Nach der dritten Wahl würfelst du nicht mehr. Weggelegte Würfel kosten dich dann nichts.',
       task: 'Dritter Wurf: Welchen Würfel nimmst du?', phase: 'pick', when: g => g.picks === 2 && g.dice.filter(d => d.at === 'pool').length > 1,
       rival: (g, C) => isDie(C[0]) && lost(g, C[0].a) >= 1 ? C.find(c => isDie(c) && die(g, c.a).v <= die(g, C[0].a).v - 2) : null },
-    { id: 'schwach', name: 'Schwächster Bereich', rule: 'Hast du Seesterne, dann stärke deinen schwächsten Bereich.',
-      why: 'Jeder Seestern zählt so viel wie dieser Bereich. Bei zwei Seesternen bringt dort jeder Punkt also bis zu drei.',
-      task: 'Du hast Seesterne. Wo trägst du ein?', need: b => has(b, '"weakest"'), missing: 'Dieses Blatt hat keine Seesterne.', when: g => g.players[g.cur].w > 0 && g.phase !== 'extra',
+    { id: 'schwach', name: 'Schwächster Bereich', rule: 'Hast du Königinnen, dann stärke deinen schwächsten Bereich.',
+      why: 'Jeder Königin zählt so viel wie dieser Bereich. Bei zwei Königinnen bringt dort jeder Punkt also bis zu drei.',
+      task: 'Du hast Königinnen. Wo trägst du ein?', need: b => has(b, '"weakest"'), missing: 'Dieses Blatt hat keine Königinnen.', when: g => g.players[g.cur].w > 0 && g.phase !== 'extra',
       rival: (g, C) => { const w = weakestOf(g); return C[0].a.s && C[0].a.s.c === w ? C.find(c => c.a.s && c.a.s.c !== w) : null; },
       say: g => `Dein schwächster Bereich ist „${W.areaOf(g.board, weakestOf(g)).name}“.` },
     { id: 'bonus', name: 'Boni vor Punkten', rule: 'Nimm lieber einen Bonus als ein paar Punkte mehr.',

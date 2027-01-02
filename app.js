@@ -1,9 +1,9 @@
-/* Würfelkrake – Oberfläche */
+/* Würfelameise – Oberfläche */
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 13; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 16:14'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 14; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 16:26'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -46,28 +46,28 @@
   /* ---------- Zeichnungen ---------- */
   const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const lum = h => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; };
-  const inkOn = h => (lum(h) > 0.42 ? '#0a2e36' : '#ffffff');
+  const inkOn = h => (lum(h) > 0.42 ? '#1f2a17' : '#ffffff');
   const face = (h, v) => `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="${h}"/>` +
     (PIPS[v] ? PIPS[v].map(p => `<circle cx="${12 + p % 3 * 12}" cy="${12 + Math.floor(p / 3) * 12}" r="4.4" fill="${inkOn(h)}"/>`).join('') : v ? `<text x="24" y="32" text-anchor="middle" font-size="24" font-weight="700" fill="${inkOn(h)}">${v}</text>` : '') + '</svg>';
   const dieOf = (b, c) => b.dice.find(d => d.id === c), colorOf = (b, ar) => dieOf(b, ar.die).color;
-  const krakeSmall = `<svg viewBox="0 0 158 74" aria-hidden="true"><g fill="none" stroke="#d9709b" stroke-width="9" stroke-linecap="round">
-    <path d="M66 50C50 74 30 66 20 48"/><path d="M79 56C79 66 79 66 79 68"/><path d="M92 50C108 74 128 66 138 48"/><path d="M60 46C46 56 48 70 40 70" opacity=".75"/><path d="M98 46C112 56 110 70 118 70" opacity=".75"/></g>
-    <path d="M55 34C55 10 66 3 79 3s24 7 24 31c0 14-10 20-24 20s-24-6-24-20z" fill="#e887ae"/>
-    <circle cx="71" cy="25" r="6" fill="#fff"/><circle cx="87" cy="25" r="6" fill="#fff"/><circle cx="72" cy="26" r="3" fill="#0a2e36"/><circle cx="86" cy="26" r="3" fill="#0a2e36"/></svg>`;
-  const krakeBig = `<svg viewBox="0 0 320 280" role="img" aria-label="Krake mit sechs Würfeln">
-    <g fill="none" stroke="#d9709b" stroke-width="22" stroke-linecap="round"><path d="M118 160C80 220 40 190 40 130"/><path d="M202 160C240 220 280 190 280 130"/>
-    <path d="M128 176C110 250 70 252 58 232"/><path d="M192 176C210 250 250 252 262 232"/><path d="M148 184C146 226 132 240 128 246"/><path d="M172 184C174 226 188 240 192 246"/></g>
-    <path d="M96 116C96 48 124 22 160 22s64 26 64 94c0 48-28 72-64 72s-64-24-64-72z" fill="#e887ae"/>
-    <g fill="#f3a9c6"><circle cx="126" cy="60" r="7"/><circle cx="142" cy="44" r="5"/><circle cx="200" cy="70" r="6"/></g>
-    <circle cx="138" cy="104" r="17" fill="#fff"/><circle cx="182" cy="104" r="17" fill="#fff"/><circle cx="141" cy="107" r="8.5" fill="#0a2e36"/><circle cx="179" cy="107" r="8.5" fill="#0a2e36"/>
-    <path d="M144 140q16 14 32 0" fill="none" stroke="#0a2e36" stroke-width="5" stroke-linecap="round"/>
-    ${[['#f0695a', 18, 88, 5], ['#8b7be0', 258, 88, 3], ['#f2b03d', 32, 214, 4], ['#35b3cf', 244, 214, 6], ['#5cb85a', 106, 232, 2], ['#fbf7ee', 172, 232, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
-  const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.3 9.2 20.8 9.5 15.7 13.5 17.5 19.8 12 16.2 6.5 19.8 8.3 13.5 3.2 9.5 9.7 9.2Z" fill="#ff8a5c" stroke="#ff8a5c" stroke-width="3.6" stroke-linejoin="round"/><g fill="#a83a1c"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="6.6" r="1"/><circle cx="17" cy="10.7" r="1"/><circle cx="15.2" cy="16.6" r="1"/><circle cx="8.8" cy="16.6" r="1"/><circle cx="7" cy="10.7" r="1"/></g></svg>' };
-  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Seestern' };
+  /* Ameise: auf der Startseite trägt jedes ihrer sechs Beine einen Würfel, im Spiel hält sie die gewählten */
+  const krakeSmall = `<svg viewBox="0 0 158 74" aria-hidden="true"><g fill="none" stroke="#8a3b22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 50 46 38 22 46"/><path d="M88 50 112 38 136 46"/><path d="M70 56 50 56 40 71"/><path d="M88 56 108 56 118 71"/><path d="M73 62 64 72"/><path d="M85 62 94 72"/></g>
+    <g fill="none" stroke="#8a3b22" stroke-width="3" stroke-linecap="round"><path d="M70 12C66 4 60 3 55 4"/><path d="M88 12C92 4 98 3 103 4"/></g><circle cx="54" cy="4" r="3" fill="#8a3b22"/><circle cx="104" cy="4" r="3" fill="#8a3b22"/>
+    <ellipse cx="79" cy="56" rx="13" ry="14" fill="#a94a2b"/><ellipse cx="79" cy="26" rx="23" ry="19" fill="#c65b35"/><circle cx="70" cy="24" r="6.5" fill="#fff"/><circle cx="88" cy="24" r="6.5" fill="#fff"/><circle cx="71.5" cy="25" r="3.2" fill="#1f2a17"/><circle cx="86.5" cy="25" r="3.2" fill="#1f2a17"/><path d="M73 36q6 4.5 12 0" fill="none" stroke="#1f2a17" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const krakeBig = `<svg viewBox="0 0 320 280" role="img" aria-label="Ameise, die auf jedem ihrer sechs Beine einen Würfel trägt">
+    <g fill="none" stroke="#8a3b22" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M142 134 96 104 54 92"/><path d="M178 134 224 104 266 92"/><path d="M140 148 90 152 44 168"/><path d="M180 148 230 152 276 168"/><path d="M144 162 102 194 72 244"/><path d="M176 162 218 194 248 244"/></g>
+    <g fill="none" stroke="#8a3b22" stroke-width="6" stroke-linecap="round"><path d="M140 38C132 16 116 10 102 14"/><path d="M180 38C188 16 204 10 218 14"/></g><circle cx="100" cy="15" r="7" fill="#8a3b22"/><circle cx="220" cy="15" r="7" fill="#8a3b22"/>
+    <ellipse cx="160" cy="216" rx="42" ry="54" fill="#a94a2b"/><path d="M122 200q38 16 76 0M120 226q40 16 80 0" fill="none" stroke="#8a3b22" stroke-width="5" stroke-linecap="round"/><ellipse cx="160" cy="144" rx="25" ry="27" fill="#b8502e"/>
+    <ellipse cx="160" cy="78" rx="52" ry="44" fill="#c65b35"/><ellipse cx="132" cy="50" rx="11" ry="6" fill="#dc7d57" transform="rotate(-35 132 50)"/>
+    <circle cx="140" cy="74" r="15" fill="#fff"/><circle cx="180" cy="74" r="15" fill="#fff"/><circle cx="143" cy="77" r="7.5" fill="#1f2a17"/><circle cx="177" cy="77" r="7.5" fill="#1f2a17"/><path d="M145 102q15 12 30 0" fill="none" stroke="#1f2a17" stroke-width="5" stroke-linecap="round"/>
+    ${[['#f0695a', 28, 66, 5], ['#8b7be0', 248, 66, 3], ['#f2b03d', 14, 146, 4], ['#35b3cf', 262, 146, 6], ['#5cb85a', 46, 228, 2], ['#fbf7ee', 230, 228, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
+  const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.5 7.5 8 12 12 4 16 12 21.5 7.5 20 19Z" fill="#ffd45e" stroke="#8a5a00" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15.4" r="1.5" fill="#c0392b"/></svg>' };
+  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Königin' };
   const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
   const bo = (b, B) => list(B).filter(Boolean).map(x => {
     if (GLYPH[x]) return `<span class="bo ${x === 'weakest' ? 'star' : ''}" title="${BNAME[x]}">${GLYPH[x]}</span>`;
-    if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#0a2e36" title="${esc(bname(b, x))}">?</span>`;
+    if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#1f2a17" title="${esc(bname(b, x))}">?</span>`;
     const [, id, v] = x.split(':'), c = id === '*' ? '#ffffff' : colorOf(b, areaOf(b, id));
     return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v || (id === '*' ? '★' : '+')}</span>`;
   }).join('');
@@ -249,7 +249,7 @@
   function home() {
     document.body.dataset.p = 0;
     const b = chosen(), best = load(BEST, {})[b.id + '-' + opp];
-    app.innerHTML = `<div class="home">${krakeBig}<h1>Würfelkrake</h1><p>Wie viele Computergegner?</p>
+    app.innerHTML = `<div class="home">${krakeBig}<h1>Würfelameise</h1><p>Wie viele Computergegner?</p>
       <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
       <button class="btn pickb" data-do="sheets">Blatt: ${esc(b.name)} <span>ändern</span></button>
       <p>${best ? 'Dein Bestwert: ' + best : 'Noch kein Bestwert'}</p>
@@ -290,7 +290,7 @@
       ${b.areas.map(ar => `<h3>${esc(ar.name)}</h3><p>${ruleText(b, ar)}</p>`).join('')}
       <h3>Joker und Boni</h3>${W.length ? `<p>In jedem Bereich einsetzbar: ${W.join(', ')}.</p>` : ''}
       <p>${bo(b, 'reroll')} Nachwürfeln: alle freien Würfel neu werfen.</p><p>${bo(b, 'extra')} Extrawürfel: am Ende des Zuges zusätzlich irgendeinen Würfel nutzen, jeden nur einmal.</p>
-      ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Seestern: zählt so viel wie dein schwächster Bereich.</p>` : ''}
+      ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Königin: zählt so viel wie dein schwächster Bereich.</p>` : ''}
       <p>${bo(b, 'free:' + b.areas[0].id)} Farbfeld: ein Feld dort frei füllen. Steht eine Zahl darauf, gilt genau diese.${J.includes('|free:') ? ' Bei ? wählst du zwischen mehreren Bereichen.' : ''}</p>
       <button class="btn go" data-do="close">Alles klar</button>`);
   }
@@ -299,7 +299,7 @@
     const tie = P.filter(x => x.o.total === top).length > 1;
     const title = g.solo ? `${me} Punkte` : me === top ? (tie ? 'Gleichstand an der Spitze' : 'Du gewinnst!') : `${P.find(x => x.o.total === top).p.name} gewinnt`;
     open(`<h2>${title}</h2>${g.record ? '<p>Neuer Bestwert!</p>' : ''}<table><tr><th></th>${P.map(x => `<th>${x.p.name}</th>`).join('')}</tr>
-      ${[...g.board.areas.map(a => [a.name, o => o.areas[a.id]]), ['◆ Schätze', o => o.treasure, 1], ['Seesterne', o => o.weakest, 1], ['Summe', o => o.total]].filter(([, f, opt]) => !opt || P.some(x => f(x.o))).map(([n, f]) => `<tr><td>${esc(n)}</td>${P.map(x => `<td>${f(x.o)}</td>`).join('')}</tr>`).join('')}</table>
+      ${[...g.board.areas.map(a => [a.name, o => o.areas[a.id]]), ['◆ Schätze', o => o.treasure, 1], ['Königinnen', o => o.weakest, 1], ['Summe', o => o.total]].filter(([, f, opt]) => !opt || P.some(x => f(x.o))).map(([n, f]) => `<tr><td>${esc(n)}</td>${P.map(x => `<td>${f(x.o)}</td>`).join('')}</tr>`).join('')}</table>
       <button class="btn go" data-do="start">Noch eine Partie</button><button class="btn" data-do="close">Blätter ansehen</button><button class="btn" data-do="home">Startseite</button>`);
   }
 
@@ -384,10 +384,10 @@
     const dice = at => q.dice.filter(d => d.at === at).map(d => `${dieOf(b, d.c).name} ${d.v}`).join(', ') || '–';
     const cells = (ar, st) => ar.type === 'grid' || ar.type === 'pyramid' ? st.map((r, y) => r.map((v, x) => { const n = (ar.cells || ar.rows)[y][x]; return n === null ? '·' : n === 'x' ? 'X' : v ? `[${n}]` : n; }).join(' ')).join(' / ') : ar.type === 'collect' ? ar.numbers.map((n, i) => `${n}:${st[i]}/${ar.need}`).join(' ') : st.join(' ') || 'leer';
     const fixed = b.id === 'riff' || b.id.startsWith('repo-'), { board, ...state } = q;
-    return [`Würfelkrake-Stellung, App ${APP} (${STAND})`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}`,
+    return [`Würfelameise-Stellung, App ${APP} (${STAND})`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}`,
       `Reihenfolge: ${q.players.map((_, k) => q.players[((q.first || 0) + k) % q.players.length].name).join(', ')}`,
-      `Würfel frei: ${dice('pool')} | Krake: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
-      ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Seesterne ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
+      `Würfel frei: ${dice('pool')} | Ameise: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
+      ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Königinnen ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
       `\nMein Zug: ${plain(moveName(q, w.a))}`, `Computer: ${plain(moveName(q, w.A))}`,
       C ? `Vergleich (${C.n} Partien): ich ${C.a.total.toFixed(1)}, Computer ${C.b.total.toFixed(1)}, Unterschied ${C.diff.toFixed(2)} ± ${(2 * C.se).toFixed(2)}\n` + b.areas.map(ar => `  ${ar.name}: ${C.a.areas[ar.id].toFixed(1)} / ${C.b.areas[ar.id].toFixed(1)}`).join('\n') : '',
       '\nDaten:', JSON.stringify({ app: APP, blatt: b.id, a: w.a, A: w.A, g: fixed ? state : q })].filter(Boolean).join('\n');
@@ -405,7 +405,7 @@
     setTimeout(() => {
       if (why !== w || !layer.querySelector('[data-why]')) return;
       const C = compare(q, w.a, w.A, 600, 1200), M = (w.C = C, effect(q, w.a)), P = effect(q, w.A), sure = C.diff > 2 * C.se && C.diff >= 0.5;
-      const rows = [...b.areas.map(ar => [esc(ar.name), C.a.areas[ar.id], C.b.areas[ar.id]]), ['Schätze', C.a.treasure, C.b.treasure], ['Seesterne', C.a.weakest, C.b.weakest]].filter(r => r[1] || r[2]);
+      const rows = [...b.areas.map(ar => [esc(ar.name), C.a.areas[ar.id], C.b.areas[ar.id]]), ['Schätze', C.a.treasure, C.b.treasure], ['Königinnen', C.a.weakest, C.b.weakest]].filter(r => r[1] || r[2]);
       const byDiff = rows.map(r => [r[0], r[2] - r[1]]).filter(r => Math.abs(r[1]) >= 0.5).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
       const plus = byDiff.filter(r => r[1] > 0).slice(0, 3), minus = byDiff.filter(r => r[1] < 0).slice(0, 2), part = r => `${r[0]} (${num(r[1], true)})`;
       const T = [], safe = surely(q, w.a, w.A);
