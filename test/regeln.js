@@ -86,6 +86,16 @@ t('Beliebiger Startspieler: Reihenfolge, gleich viele Züge, Geschenke beim Star
     assert.deepEqual(gift, order); assert.deepEqual(turns, Array(b.rounds[n]).fill(order).flat());
   }
 });
+t('Sicher schlechtere Zahlen werden nie empfohlen', () => {
+  const A = id => W.areaOf(W.RIFF, id), up = { type: 'row', length: 6, rule: 'up', strict: true, resetAfter: 6, score: 'sum' };
+  assert(W.dominates(A('tang'), [1], 6, 1)); assert(!W.dominates(A('tang'), [1], 1, 6)); assert(W.dominates(A('tang'), [1, 5], 1, 4)); // Feld 3: tiefer ist besser
+  assert(W.dominates(up, [2], 6, 3)); assert(!W.dominates(up, [], 4, 2)); assert(W.dominates(A('krebs'), [1], 6, 5)); assert(!W.dominates(A('krebs'), [], 6, 5));
+  for (let i = 0; i < 25; i++) { // gemeldete Stellung: 1 steht in Tang, freies Feld
+    const g = W.newGame(3); while (g.round < 1 || g.cur || g.phase !== 'extra' || g.pending.length) W.apply(g, W.legal(g)[0]);
+    g.players[0].sheet.tang = [1]; g.pending = ['free:tang']; g.step = 'extraed'; assert.equal(W.analyse(g, 3)[0].a.s.v, 6);
+    for (const x of W.legal(g)) assert.equal(W.analyse(g, 3, 0, x)[0].a.s.v, 6); // auch wenn der eigene Zug mitbewertet wird
+  }
+});
 t('Partie der ersten Version lässt sich weiterspielen', () => {
   const V1 = require('vm').runInNewContext(fs.readFileSync(__dirname + '/stand-v1.json', 'utf8'));
   const g = W.migrate(JSON.parse(JSON.stringify(V1.g))); g.players.forEach((p, i) => assert.equal(W.score(g.board, p).total, V1.totals[i]));

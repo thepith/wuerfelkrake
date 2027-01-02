@@ -1,7 +1,7 @@
 /* Würfelkrake – Oberfläche */
 (function () {
   'use strict';
-  const { RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, effect, compare, score, areaOf } = WK;
+  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf } = WK;
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -306,12 +306,21 @@
   const moveName = (q, a) => a.t === 'reroll' ? 'nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? 'keinen Extrawürfel einsetzen' : 'aussetzen')
     : (a.t === 'die' ? `${esc(dieOf(q.board, q.dice[a.k].c).name)} ${q.dice[a.k].v}` : `Zahl ${a.s.v}`) + ' → ' + fieldName(q.board, a.s);
   const points = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+  // Zahl im selben Feld, die beweisbar nie schlechter ist (siehe dominates in game.js)
+  const surely = (q, a, A) => a.t === 'bonus' && A.t === 'bonus' && a.s.c === A.s.c && a.s.i === A.s.i && a.s.r === A.s.r && dominates(areaOf(q.board, a.s.c), q.players[q.cur].sheet[a.s.c], A.s.v, a.s.v);
   function tell(a) { // eigene Wahl mit der Empfehlung vergleichen
-    const R = analyse(g, 150, 450, a), me = R.find(c => same(c.a, a)), top = R[0], d = me ? top.value - me.value : 0;
+    const top = analyse(g, 150, 450, a)[0].a;
     why = null;
-    if (same(top.a, a)) return 'Tipp: Der Computer hätte genauso gespielt.';
-    why = { g: JSON.parse(JSON.stringify(g)), a, A: top.a };
-    return `<span>Computer: ${moveName(g, top.a)} (${d < 1 ? 'praktisch gleich gut' : 'etwa ' + points(Math.round(d)) + ' mehr'}) <u>Warum?</u></span>`;
+    if (same(top, a)) return 'Tipp: Der Computer hätte genauso gespielt.';
+    if (surely(g, a, top)) {
+      why = { g: JSON.parse(JSON.stringify(g)), a, A: top };
+      return `<span>Computer: Zahl ${top.s.v} statt ${a.s.v}, denn sie ist hier nie schlechter. <u>Warum?</u></span>`;
+    }
+    // Gegenprobe mit neuen Würfelfolgen: nur ein klarer Unterschied wird zum Vorschlag
+    const D = compare(g, a, top, 300, 450);
+    if (D.diff < 1 || D.diff < 2 * D.se) return 'Tipp: Gute Wahl. Der Computer findet nichts klar Besseres.';
+    why = { g: JSON.parse(JSON.stringify(g)), a, A: top };
+    return `<span>Computer: ${moveName(g, top)} (etwa ${points(Math.round(D.diff))} mehr) <u>Warum?</u></span>`;
   }
   const num = (x, sign) => { const r = Math.round(x * 10) / 10; return (sign && r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ','); };
   const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
@@ -325,7 +334,8 @@
       const rows = [...b.areas.map(ar => [esc(ar.name), C.a.areas[ar.id], C.b.areas[ar.id]]), ['Schätze', C.a.treasure, C.b.treasure], ['Seesterne', C.a.weakest, C.b.weakest]].filter(r => r[1] || r[2]);
       const byDiff = rows.map(r => [r[0], r[2] - r[1]]).filter(r => Math.abs(r[1]) >= 0.5).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
       const plus = byDiff.filter(r => r[1] > 0).slice(0, 3), minus = byDiff.filter(r => r[1] < 0).slice(0, 2), part = r => `${r[0]} (${num(r[1], true)})`;
-      const T = [];
+      const T = [], safe = surely(q, w.a, w.A);
+      if (safe) { const ar = areaOf(b, w.a.s.c); T.push(`<b>Spielraum:</b> ${ar.type === 'row' && ar.rule && ar.rule !== 'none' ? `Nach der ${w.A.s.v} ist im nächsten Feld jede Zahl erlaubt, die auch nach der ${w.a.s.v} ginge, und die Punkte sind mindestens gleich.` : `Die ${w.A.s.v} bringt in diesem Feld mindestens so viele Punkte und hat keinen Nachteil.`}`); }
       if (M.now !== P.now) T.push(`<b>Sofort:</b> Dein Zug bringt direkt ${points(M.now)}, der des Computers ${points(P.now)}.${P.now < M.now && sure ? ' Sein Vorteil kommt also erst später.' : ''}`);
       const bon = e => e.bonus.length ? und(e.bonus.map(x => esc(bname(b, x)))) : 'keinen';
       if (M.bonus.length || P.bonus.length) T.push(`<b>Bonus:</b> Du löst ${bon(M)} aus, der Computer ${bon(P)}.`);
@@ -334,7 +344,7 @@
       if (w.A.t === 'pass' && q.phase === 'extra') T.push('<b>Aufheben:</b> Der Computer erwartet, dass der Extrawürfel später mehr bringt.');
       if (sure && plus.length) T.push(`<b>Bis zum Ende:</b> Der Vorsprung entsteht vor allem bei ${und(plus.map(part))}.${minus.length ? ` Dafür holt er weniger bei ${und(minus.map(part))}.` : ''}`);
       if (Math.abs(C.b.fields - C.a.fields) >= 0.3) T.push(`<b>Ketten:</b> Mit dem Zug des Computers werden bis zum Ende im Schnitt ${num(Math.abs(C.b.fields - C.a.fields))} Felder ${C.b.fields > C.a.fields ? 'mehr' : 'weniger'} gefüllt.`);
-      const verdict = sure ? `Der Zug des Computers bringt im Schnitt etwa <b>${num(C.diff)} Punkte mehr</b>.` : C.diff < -2 * C.se && C.diff <= -0.5 ? `Genauer nachgerechnet ist <b>dein Zug besser</b>, im Schnitt um etwa ${num(-C.diff)} Punkte.` : 'Genauer nachgerechnet sind beide Züge <b>etwa gleich gut</b>. Der Unterschied liegt im Bereich des Zufalls.';
+      const verdict = safe && !sure ? `Die ${w.A.s.v} ist hier <b>nie schlechter</b> als die ${w.a.s.v}. Im Schnitt macht es in dieser Lage aber nur wenig aus.` : sure ? `Der Zug des Computers bringt im Schnitt etwa <b>${num(C.diff)} Punkte mehr</b>.` : C.diff < -2 * C.se && C.diff <= -0.5 ? `Genauer nachgerechnet ist <b>dein Zug besser</b>, im Schnitt um etwa ${num(-C.diff)} Punkte.` : 'Genauer nachgerechnet sind beide Züge <b>etwa gleich gut</b>. Der Unterschied liegt im Bereich des Zufalls.';
       const marks = [[w.a.s, 'me', 'Du'], [w.A.s, 'pc', 'PC']].filter(m => m[0]);
       open(`<div data-why><h2>Warum dieser Zug?</h2><p>${verdict}</p>
         <dl class="moves"><dt class="me">Du</dt><dd>${moveName(q, w.a)}</dd><dt class="pc">PC</dt><dd>${moveName(q, w.A)}</dd></dl>

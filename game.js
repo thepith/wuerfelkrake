@@ -478,12 +478,29 @@
     });
     return full ? p : score(b, p).total;
   }
+  /* Ist Zahl v im selben Feld sicher mindestens so gut wie w? Nur wo das ohne Schätzung beweisbar ist:
+     gleich viele oder mehr Punkte, und danach ist alles erlaubt, was auch nach w erlaubt wäre. */
+  function dominates(a, st, v, w) {
+    if (v === w) return false;
+    const pts = x => areaScore(a, st.concat(x)), d = pts(v) - pts(w);
+    if (d < 0) return false;
+    if (a.type === 'pairs') return st.length % 2 === 1 && (d > 0 || v > w); // zweite Zahl schließt das Paar ab
+    if (a.type !== 'row' || a.doubleSame) return false;
+    let more = d > 0;
+    for (let n = 1; n <= (a.sum ? 12 : 6); n++) {
+      const x = rowOk(a, st.concat(v), n), y = rowOk(a, st.concat(w), n);
+      if (y && !x) return false;
+      if (x && !y) more = true;
+    }
+    return more || v > w; // völlig gleichwertig: nur eine davon behalten
+  }
   /* Bewertet alle sinnvollen Aktionen; beste zuerst. ms begrenzt die Rechenzeit. */
   function analyse(g, n, ms, keep) {
     const b = g.board, p = g.players[g.cur], loss = g.phase === 'pick' && !g.pending.length ? lossOf(g.dice, g.picks) : () => 0;
     const all = legal(g).map(a => ({ a, e: a.s ? est(b, p.sheet, a.s) - (a.t === 'die' ? loss(a.k) : 0) : 0, sum: 0, n: 0 }));
     const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-    let C = all.filter(x => x.a.s).sort((x, y) => y.e - x.e);
+    const beaten = x => x.a.t === 'bonus' && all.some(y => y.a.s.c === x.a.s.c && y.a.s.i === x.a.s.i && y.a.s.r === x.a.s.r && dominates(areaOf(b, x.a.s.c), p.sheet[x.a.s.c], y.a.s.v, x.a.s.v));
+    let C = all.filter(x => x.a.s && ((keep && same(x.a, keep)) || !beaten(x))).sort((x, y) => y.e - x.e);
     C = C.filter((x, i) => i < 7 || (keep && same(x.a, keep))).concat(all.filter(x => !x.a.s));
     if (C.length > 1) {
       const plan = planOf(g), t0 = Date.now(), seed = (Math.random() * 1e9) | 0;
@@ -493,7 +510,8 @@
       }
     }
     C.forEach(c => { c.value = c.n ? c.sum / c.n : 0; });
-    return C.sort((x, y) => y.value - x.value);
+    C.forEach(c => { c.beaten = !!c.a.s && beaten(c); }); // sicher schlechtere Züge nie an die Spitze
+    return C.sort((x, y) => x.beaten - y.beaten || y.value - x.value);
   }
   /* Was ein Zug sofort bewirkt: Punkte, Boni, Würfel fürs Tablett */
   function effect(g, a) {
@@ -522,6 +540,6 @@
   }
   const decide = (g, n, ms) => { const L = legal(g); return L.length === 1 ? L[0] : analyse(g, n || 60, ms)[0].a; };
 
-  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, analyse, effect, compare, score, areaOf, newSheet };
+  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, newSheet };
   if (typeof module !== 'undefined') module.exports = root.WK;
 })(typeof window !== 'undefined' ? window : globalThis);
