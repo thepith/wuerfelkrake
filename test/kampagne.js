@@ -18,5 +18,5 @@ for (const c of K.chapters) {
   for (const x of c.intro || []) assert(WKScenes.DEMOS[x.demo], 'Vorführung ' + x.demo);
   for (let i = 0; i < 20; i++) { const g = WK.newGame(c.opponents || 0, sheets[c.sheet], 0); while (g.phase !== 'over') WK.apply(g, WK.play(g, 'medium')); }
 }
-const bad = JSON.parse(JSON.stringify(K)); bad.chapters[0].goals = [5, 4, 3]; assert(C.verify(bad, sheets).length === 1); assert(C.verify(K, {}).length === 2); assert(C.verify({}, {}).length);
+const bad = JSON.parse(JSON.stringify(K)); bad.chapters[0].goals = [5, 4, 3]; assert(C.verify(bad, sheets).length === 1); assert(C.verify(K, {}).length === K.chapters.filter(c => !c.soon).length); assert(C.verify({}, {}).length);
 console.log(K.chapters.length, 'Kapitel,', n, 'Bilder geprüft');

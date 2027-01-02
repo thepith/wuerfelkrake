@@ -9,14 +9,14 @@ Die Story-Kampagne steht in [`kampagne/kampagne.json`](../kampagne/kampagne.json
 | `id` | Kennung aus `a`–`z`, `0`–`9`, `-`, `_`. Darunter wird der Fortschritt gespeichert, also später nicht mehr ändern. |
 | `name` | Überschrift |
 | `sheet` | Dateiname des Blatts, z. B. `"3-weide.json"`. Aufbau wie in [blatt-format.md](blatt-format.md), im Editor baubar. |
-| `icon` | Zeichen auf der Karte: `hill`, `fog`, `leaf`, `storm`, `wind`, `pond`, `night`, `home` |
+| `icon` | Zeichen auf der Karte: `hill`, `fog`, `leaf`, `stones`, `storm`, `wind`, `pond`, `rainbow`, `night`, `home` |
 | `map` | Platz auf der Waldkarte: `[x, y]`, x 40–320, y 50–510. Der Pfad folgt der Reihenfolge der Kapitel. |
 | `colors` | `background`, `panel`, `accent`, `text` als `#rrggbb` |
-| `mood` | Stimmung im Spiel: Liste aus `dust`, `fog`, `drip`, `rays` |
+| `mood` | Stimmung im Spiel: Liste aus `dust`, `fog`, `drip`, `rays`, `clouds` |
 | `goals` | Punkte für 1, 2 und 3 Sterne. Der erste Stern gewinnt das Kapitel. |
 | `opponents`, `level`, `beat` | freiwillig: Zahl der Computergegner (1–3), ihre Stärke (`easy` bis `expert`), und ob man sie auch schlagen muss (`true`) |
 | `help` | Hilfe nach 3 Niederlagen: `reroll`, `extra`, `return`, `shift` mit Anzahl, oder `null` für keine |
-| `intro` | neue Regeln vor dem ersten Spiel: Liste aus `{ "demo": …, "text": … }`. `demo` ist `pick`, `tray`, `row`, `up` oder `reroll`. |
+| `intro` | neue Regeln vor dem ersten Spiel: Liste aus `{ "demo": …, "text": … }`. `demo` ist `pick`, `tray`, `row`, `up`, `reroll`, `collect`, `extra`, `skip` oder `free`. |
 | `before`, `after` | Bilder vor und nach dem Kapitel |
 | `soon` | `true`: Kapitel erscheint auf der Karte, ist aber noch nicht spielbar. Dann genügen `id`, `name`, `icon`, `map`, `colors`. |
 
@@ -31,12 +31,12 @@ Die Story-Kampagne steht in [`kampagne/kampagne.json`](../kampagne/kampagne.json
 }
 ```
 
-- `place`: `hill` (Ameisenhaufen), `nest` (Kammer im Bau), `trail` (Waldweg), `fog` (Nebelwiese), `dew` (Tautropfen), `clearing` (Lichtung)
-- `fx`: `dust`, `fog`, `drip`, `rays`
-- `who`: `pippa`, `broesel`, `perli`, `emsa`, `toni`, `krabbel`
+- `place`: `hill` (Ameisenhaufen), `nest` (Kammer im Bau), `trail` (Waldweg), `fog` (Nebelwiese), `dew` (Tautropfen), `clearing` (Lichtung), `pasture` (Blattlausweide), `brook` (Bach, mit `"dark": true` kurz vor dem Gewitter)
+- `fx`: `dust`, `fog`, `drip`, `rays`, `clouds` (dunkle Wolken mit Blitz)
+- `who`: `pippa`, `broesel`, `perli`, `laus`, `emsa`, `toni`, `krabbel`
 - `mood`: `happy`, `worried`, `wow`, `sleepy`
 - `do`: `hop`, `walk`, `wave`, `cheer`, `shake` oder weglassen
-- `what`: `die`, `bundle`, `earth`, `arrow`, `feelers`, `thought` (Gedankenblase, `show` nennt den Inhalt)
+- `what`: `die`, `bundle`, `honey`, `earth`, `arrow`, `feelers`, `thought` (Gedankenblase, `show` nennt den Inhalt)
 - `x` und `y` sind Prozent der Bildfläche, `y` ist die Stelle der Füße. `size` vergrößert, `flip: true` spiegelt, `back: true` stellt ein Requisit hinter die Figuren.
 
 ## Punkteziele finden

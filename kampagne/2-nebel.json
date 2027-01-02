@@ -4,36 +4,20 @@
   "id": "nebel",
   "name": "Nebelwiese",
   "dice": [
-    {"id":"orange","name":"Orange","color":"#f08a3c"},
-    {"id":"gelb","name":"Gelb","color":"#f4cf3a"},
-    {"id":"gruen","name":"Grün","color":"#52b45a"},
-    {"id":"blau","name":"Blau","color":"#4a90e2"},
-    {"id":"lila","name":"Lila","color":"#9a6fdc"},
-    {"id":"weiss","name":"Weiß","color":"#fbf7ee","wild":true}
+    {"id": "orange", "name": "Orange", "color": "#f08a3c"},
+    {"id": "gelb", "name": "Gelb", "color": "#f4cf3a"},
+    {"id": "gruen", "name": "Grün", "color": "#52b45a"},
+    {"id": "blau", "name": "Blau", "color": "#4a90e2"},
+    {"id": "lila", "name": "Lila", "color": "#9a6fdc"},
+    {"id": "weiss", "name": "Weiß", "color": "#fbf7ee", "wild": true}
   ],
-  "rounds": {"1":5,"2":5,"3":5,"4":5},
+  "rounds": {"1": 5, "2": 5, "3": 5, "4": 5},
   "trayFallback": true,
   "level": "medium",
-  "gifts": ["reroll",null,"reroll",null,null],
+  "gifts": ["reroll", null, "reroll", null, null],
   "areas": [
-    {
-      "id": "steine",
-      "name": "Steine",
-      "die": "orange",
-      "type": "grid",
-      "half": true,
-      "cells": [[2,5,1],[4,3,6]],
-      "rows": [{"points":6},{"points":6}]
-    },
-    {
-      "id": "bluete",
-      "name": "Blüten",
-      "die": "gelb",
-      "type": "grid",
-      "half": true,
-      "cells": [[3,6,2],[1,4,5]],
-      "rows": [{"points":6},{"points":6}]
-    },
+    {"id": "steine", "name": "Steine", "die": "orange", "type": "grid", "half": true, "cells": [[2, 5, 1], [4, 3, 6]], "rows": [{"points": 6}, {"points": 6}]},
+    {"id": "bluete", "name": "Blüten", "die": "gelb", "type": "grid", "half": true, "cells": [[3, 6, 2], [1, 4, 5]], "rows": [{"points": 6}, {"points": 6}]},
     {
       "id": "halm",
       "name": "Halm",
@@ -42,8 +26,8 @@
       "length": 6,
       "rule": "up",
       "score": "count",
-      "points": [1,3,6,10,15,21],
-      "bonus": [null,"reroll",null,null,null,null]
+      "points": [1, 3, 6, 10, 15, 21],
+      "bonus": [null, "reroll", null, null, null, null]
     },
     {
       "id": "spur",
@@ -53,18 +37,9 @@
       "length": 6,
       "rule": "up",
       "score": "count",
-      "points": [1,3,6,10,15,21],
-      "bonus": [null,null,"reroll",null,null,null]
+      "points": [1, 3, 6, 10, 15, 21],
+      "bonus": [null, null, "reroll", null, null, null]
     },
-    {
-      "id": "nebel",
-      "name": "Nebelpfad",
-      "die": "lila",
-      "type": "row",
-      "length": 5,
-      "rule": "up",
-      "score": "sum",
-      "bonus": [null,"reroll",null,null,null]
-    }
+    {"id": "nebel", "name": "Nebelpfad", "die": "lila", "type": "row", "length": 5, "rule": "up", "score": "sum", "bonus": [null, "reroll", null, null, null]}
   ]
 }

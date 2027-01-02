@@ -1,0 +1,62 @@
+{
+  "format": "wuerfelameise-blatt",
+  "version": 1,
+  "id": "bach",
+  "name": "Trittsteine am Bach",
+  "dice": [
+    {"id": "orange", "name": "Orange", "color": "#f08a3c"},
+    {"id": "gelb", "name": "Gelb", "color": "#f4cf3a"},
+    {"id": "gruen", "name": "Grün", "color": "#52b45a"},
+    {"id": "blau", "name": "Blau", "color": "#4a90e2"},
+    {"id": "lila", "name": "Lila", "color": "#9a6fdc"},
+    {"id": "weiss", "name": "Weiß", "color": "#fbf7ee", "wild": true}
+  ],
+  "rounds": {"1": 5, "2": 5, "3": 5, "4": 5},
+  "trayFallback": true,
+  "level": "medium",
+  "gifts": ["reroll", "extra", "reroll", null, null],
+  "areas": [
+    {
+      "id": "schilf",
+      "name": "Schilf",
+      "die": "orange",
+      "type": "collect",
+      "half": true,
+      "numbers": [1, 2, 3, 4, 5, 6],
+      "need": 2,
+      "points": [3, 7, 12, 18, 25, 33],
+      "bonus": ["free:steine", "reroll", null, "extra", "free:ufer", null]
+    },
+    {
+      "id": "ufer",
+      "name": "Uferkiesel",
+      "die": "gelb",
+      "type": "grid",
+      "half": true,
+      "cells": [[3, 6, 1], [5, 2, 4]],
+      "rows": [{"points": 5, "bonus": "free:gras"}, {"points": 5, "bonus": "extra"}],
+      "columns": [{"bonus": "reroll"}, {"bonus": "free:steine"}, {"points": 4}]
+    },
+    {
+      "id": "gras",
+      "name": "Ufergras",
+      "die": "gruen",
+      "type": "row",
+      "length": 6,
+      "rule": "up",
+      "score": "count",
+      "points": [1, 3, 6, 10, 15, 21],
+      "bonus": [null, "reroll", null, "free:schilf", null, null]
+    },
+    {
+      "id": "steine",
+      "name": "Trittsteine",
+      "die": "blau",
+      "type": "skip",
+      "numbers": [2, 5, 3, 6, 1, 4, 2, 5, 6, 3],
+      "points": [1, 3, 5, 8, 12, 16, 21, 27, 34, 42],
+      "between": ["reroll", null, "free:gras", null, "extra", null, "free:ufer", null, "free:wellen"]
+    },
+    {"id": "wellen", "name": "Wellen", "die": "lila", "type": "row", "length": 6, "rule": "up", "score": "sum", "bonus": [null, null, "free:steine", null, null, null]}
+  ]
+}

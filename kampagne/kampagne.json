@@ -4,48 +4,266 @@
   "name": "Pippa und die Lehmerde",
   "chapters": [
     {
-      "id": "bau", "name": "Aufbruch am Bau", "sheet": "1-bau.json", "icon": "hill", "map": [92, 498],
-      "colors": { "background": "#4a3212", "panel": "#1d1507", "accent": "#f7a131", "text": "#fdf0d2" }, "mood": ["dust"],
-      "goals": [23, 27, 29], "help": { "reroll": 2 },
+      "id": "bau",
+      "name": "Aufbruch am Bau",
+      "sheet": "1-bau.json",
+      "icon": "hill",
+      "map": [92, 498],
+      "colors": {"background": "#4a3212", "panel": "#1d1507", "accent": "#f7a131", "text": "#fdf0d2"},
+      "mood": ["dust"],
+      "goals": [23, 27, 29],
+      "help": {"reroll": 2},
       "intro": [
-        { "demo": "pick", "text": "Würfeln, einen Würfel wählen, seine Zahl ankreuzen." },
-        { "demo": "tray", "text": "Kleinere Würfel wandern aufs Tablett. Die sind erst mal weg." },
-        { "demo": "row", "text": "Je voller eine Reihe, desto mehr Punkte." }
+        {"demo": "pick", "text": "Würfeln, einen Würfel wählen, seine Zahl ankreuzen."},
+        {"demo": "tray", "text": "Kleinere Würfel wandern aufs Tablett. Die sind erst mal weg."},
+        {"demo": "row", "text": "Je voller eine Reihe, desto mehr Punkte."}
       ],
       "before": [
-        { "place": "hill", "fx": ["dust"], "cast": [{ "who": "pippa", "x": 70, "y": 87, "size": 1.25, "do": "hop" }], "props": [{ "what": "die", "x": 88, "y": 88, "size": 0.9, "value": 5 }], "text": "Ein goldener Morgen am Ameisenhaufen. Pippa hat mal wieder nur Würfel im Kopf." },
-        { "place": "nest", "fx": ["drip"], "cast": [{ "who": "broesel", "x": 29, "y": 84, "size": 0.95, "flip": true, "mood": "worried" }, { "who": "pippa", "x": 76, "y": 86, "size": 1.1, "mood": "wow" }], "text": "„Es tropft!“, brummt Brösel, der Baumeister. „Und bald kommt ein richtiges Unwetter.“" },
-        { "place": "nest", "cast": [{ "who": "broesel", "x": 32, "y": 86, "size": 1, "flip": true }, { "who": "pippa", "x": 78, "y": 87, "size": 1.05 }], "props": [{ "what": "thought", "show": "earth", "x": 55, "y": 50, "size": 1.25 }], "text": "„Nur Lehmerde macht den Bau dicht. Die gibt es weit hinter dem Teich.“" },
-        { "place": "hill", "fx": ["dust"], "cast": [{ "who": "pippa", "x": 72, "y": 88, "size": 1.4, "do": "wave" }], "text": "„Ich hole sie!“, ruft Pippa. Erst einmal packt sie Vorräte für den Weg." }
+        {
+          "place": "hill",
+          "fx": ["dust"],
+          "cast": [{"who": "pippa", "x": 70, "y": 87, "size": 1.25, "do": "hop"}],
+          "props": [{"what": "die", "x": 88, "y": 88, "size": 0.9, "value": 5}],
+          "text": "Ein goldener Morgen am Ameisenhaufen. Pippa hat mal wieder nur Würfel im Kopf."
+        },
+        {
+          "place": "nest",
+          "fx": ["drip"],
+          "cast": [{"who": "broesel", "x": 29, "y": 84, "size": 0.95, "flip": true, "mood": "worried"}, {"who": "pippa", "x": 76, "y": 86, "size": 1.1, "mood": "wow"}],
+          "text": "„Es tropft!“, brummt Brösel, der Baumeister. „Und bald kommt ein richtiges Unwetter.“"
+        },
+        {
+          "place": "nest",
+          "cast": [{"who": "broesel", "x": 32, "y": 86, "size": 1, "flip": true}, {"who": "pippa", "x": 78, "y": 87, "size": 1.05}],
+          "props": [{"what": "thought", "show": "earth", "x": 55, "y": 50, "size": 1.25}],
+          "text": "„Nur Lehmerde macht den Bau dicht. Die gibt es weit hinter dem Teich.“"
+        },
+        {
+          "place": "hill",
+          "fx": ["dust"],
+          "cast": [{"who": "pippa", "x": 72, "y": 88, "size": 1.4, "do": "wave"}],
+          "text": "„Ich hole sie!“, ruft Pippa. Erst einmal packt sie Vorräte für den Weg."
+        }
       ],
       "after": [
-        { "place": "hill", "fx": ["dust"], "cast": [{ "who": "emsa", "x": 17, "y": 84, "size": 0.85, "do": "wave" }, { "who": "toni", "x": 36, "y": 87, "size": 0.85, "do": "wave" }, { "who": "krabbel", "x": 54, "y": 85, "size": 0.85, "do": "wave" }, { "who": "pippa", "x": 80, "y": 90, "size": 1.15 }], "text": "Das Bündel ist voll. Emsa, Toni und Krabbel winken zum Abschied." },
-        { "place": "trail", "fx": ["dust"], "cast": [{ "who": "pippa", "x": 50, "y": 86, "size": 1.15, "do": "walk" }], "props": [{ "what": "bundle", "x": 70, "y": 87, "size": 0.7 }], "text": "Dann geht es los, immer tiefer in den Wald. Zwischen den Stämmen wird es neblig." }
+        {
+          "place": "hill",
+          "fx": ["dust"],
+          "cast": [
+            {"who": "emsa", "x": 17, "y": 84, "size": 0.85, "do": "wave"},
+            {"who": "toni", "x": 36, "y": 87, "size": 0.85, "do": "wave"},
+            {"who": "krabbel", "x": 54, "y": 85, "size": 0.85, "do": "wave"},
+            {"who": "pippa", "x": 80, "y": 90, "size": 1.15}
+          ],
+          "text": "Das Bündel ist voll. Emsa, Toni und Krabbel winken zum Abschied."
+        },
+        {
+          "place": "trail",
+          "fx": ["dust"],
+          "cast": [{"who": "pippa", "x": 50, "y": 86, "size": 1.15, "do": "walk"}],
+          "props": [{"what": "bundle", "x": 70, "y": 87, "size": 0.7}],
+          "text": "Dann geht es los, immer tiefer in den Wald. Zwischen den Stämmen wird es neblig."
+        }
       ]
     },
     {
-      "id": "nebel", "name": "Nebelwiese", "sheet": "2-nebel.json", "icon": "fog", "map": [58, 372],
-      "colors": { "background": "#34463f", "panel": "#141f1b", "accent": "#d3cbf5", "text": "#eff4ef" }, "mood": ["fog"],
-      "goals": [39, 49, 56], "help": { "reroll": 2 },
+      "id": "nebel",
+      "name": "Nebelwiese",
+      "sheet": "2-nebel.json",
+      "icon": "fog",
+      "map": [56, 396],
+      "colors": {"background": "#34463f", "panel": "#141f1b", "accent": "#d3cbf5", "text": "#eff4ef"},
+      "mood": ["fog"],
+      "goals": [39, 49, 56],
+      "help": {"reroll": 2},
       "intro": [
-        { "demo": "up", "text": "Neu: Diese Reihen steigen. Jede Zahl muss gleich hoch oder höher sein." },
-        { "demo": "reroll", "text": "Pech gehabt? Mit Nachwürfeln rollen alle freien Würfel noch einmal." }
+        {"demo": "up", "text": "Neu: Diese Reihen steigen. Jede Zahl muss gleich hoch oder höher sein."},
+        {"demo": "reroll", "text": "Pech gehabt? Mit Nachwürfeln rollen alle freien Würfel noch einmal."}
       ],
       "before": [
-        { "place": "fog", "fx": ["fog"], "cast": [{ "who": "pippa", "x": 46, "y": 88, "size": 1.2, "mood": "worried" }], "text": "So dichter Nebel! Pippa sieht kaum noch ihre eigenen Fühler." },
-        { "place": "dew", "cast": [{ "who": "pippa", "x": 30, "y": 96, "size": 1, "mood": "wow" }], "props": [{ "what": "arrow", "x": 40, "y": 48, "size": 1 }], "text": "Da glitzert etwas. Die Tautropfen werden größer und größer, wie eine Spur!" },
-        { "place": "fog", "fx": ["fog"], "cast": [{ "who": "pippa", "x": 54, "y": 88, "size": 1.2, "do": "walk" }], "text": "„Immer den größeren Tropfen nach“, murmelt sie und stapft los." }
+        {
+          "place": "fog",
+          "fx": ["fog"],
+          "cast": [{"who": "pippa", "x": 46, "y": 88, "size": 1.2, "mood": "worried"}],
+          "text": "So dichter Nebel! Pippa sieht kaum noch ihre eigenen Fühler."
+        },
+        {
+          "place": "dew",
+          "cast": [{"who": "pippa", "x": 30, "y": 96, "size": 1, "mood": "wow"}],
+          "props": [{"what": "arrow", "x": 40, "y": 48, "size": 1}],
+          "text": "Da glitzert etwas. Die Tautropfen werden größer und größer, wie eine Spur!"
+        },
+        {
+          "place": "fog",
+          "fx": ["fog"],
+          "cast": [{"who": "pippa", "x": 54, "y": 88, "size": 1.2, "do": "walk"}],
+          "text": "„Immer den größeren Tropfen nach“, murmelt sie und stapft los."
+        }
       ],
       "after": [
-        { "place": "clearing", "fx": ["rays", "dust"], "cast": [{ "who": "pippa", "x": 32, "y": 88, "size": 1.25, "do": "cheer" }], "text": "Der letzte Tropfen, und die Sonne bricht durch. Geschafft!" },
-        { "place": "clearing", "fx": ["dust"], "cast": [{ "who": "pippa", "x": 28, "y": 89, "size": 1.2, "mood": "wow" }], "props": [{ "what": "feelers", "x": 72, "y": 58, "size": 1.1, "back": true }], "text": "Hinter dem großen Blatt kichert jemand. Wer ist das?" }
+        {
+          "place": "clearing",
+          "fx": ["rays", "dust"],
+          "cast": [{"who": "pippa", "x": 32, "y": 88, "size": 1.25, "do": "cheer"}],
+          "text": "Der letzte Tropfen, und die Sonne bricht durch. Geschafft!"
+        },
+        {
+          "place": "clearing",
+          "fx": ["dust"],
+          "cast": [{"who": "pippa", "x": 28, "y": 89, "size": 1.2, "mood": "wow"}],
+          "props": [{"what": "feelers", "x": 72, "y": 58, "size": 1.1, "back": true}],
+          "text": "Hinter dem großen Blatt kichert jemand. Wer ist das?"
+        }
       ]
     },
-    { "id": "weide", "name": "Blattlausweide", "icon": "leaf", "map": [96, 246], "colors": { "background": "#2c5a17", "panel": "#11280b", "accent": "#cfe03a", "text": "#f6f5dc" }, "soon": true },
-    { "id": "gewitter", "name": "Gewitter", "icon": "storm", "map": [70, 124], "colors": { "background": "#45424d", "panel": "#1a1719", "accent": "#cbb9f5", "text": "#eeecf5" }, "soon": true },
-    { "id": "wind", "name": "Im Wind", "icon": "wind", "map": [184, 74], "colors": { "background": "#33505d", "panel": "#13232b", "accent": "#a6cf45", "text": "#edf5f8" }, "soon": true },
-    { "id": "teich", "name": "Im Teich", "icon": "pond", "map": [296, 146], "colors": { "background": "#57441c", "panel": "#1f190a", "accent": "#ffdb00", "text": "#fbf0d0" }, "soon": true },
-    { "id": "nacht", "name": "Nacht der Glühwürmchen", "icon": "night", "map": [262, 280], "colors": { "background": "#12246e", "panel": "#090a24", "accent": "#c8f55a", "text": "#e8edff" }, "soon": true },
-    { "id": "heimkehr", "name": "Heimkehr", "icon": "home", "map": [290, 410], "colors": { "background": "#63491f", "panel": "#291f0e", "accent": "#fc8a0c", "text": "#fdf1dd" }, "soon": true }
+    {
+      "id": "weide",
+      "name": "Blattlausweide",
+      "sheet": "3-weide.json",
+      "icon": "leaf",
+      "colors": {"background": "#2c5a17", "panel": "#11280b", "accent": "#cfe03a", "text": "#f6f5dc"},
+      "mood": ["dust"],
+      "goals": [55, 72, 80],
+      "help": {"extra": 1, "reroll": 1},
+      "intro": [
+        {"demo": "collect", "text": "Neu: die Sammlung. Jede Zahl ist erst voll, wenn du sie zweimal gewählt hast."},
+        {"demo": "extra", "text": "Mit +1 darfst du am Ende deines Zuges noch einen Würfel zusätzlich nutzen."}
+      ],
+      "before": [
+        {
+          "place": "clearing",
+          "fx": ["dust"],
+          "cast": [{"who": "perli", "x": 66, "y": 88, "size": 1.25, "do": "hop"}, {"who": "pippa", "x": 28, "y": 89, "size": 1.15, "mood": "wow"}],
+          "text": "„Hihi, erwischt!“ Eine kleine Blattlaus kugelt hervor. „Ich bin Perli!“"
+        },
+        {
+          "place": "pasture",
+          "fx": ["dust"],
+          "cast": [
+            {"who": "laus", "x": 70, "y": 62, "size": 0.8},
+            {"who": "laus", "x": 47, "y": 72, "size": 0.9, "mood": "worried"},
+            {"who": "perli", "x": 74, "y": 78, "size": 1, "mood": "worried"},
+            {"who": "pippa", "x": 22, "y": 89, "size": 1.05}
+          ],
+          "text": "Auf der Blattlausweide ist Aufregung: Überall liegen Honigtropfen verstreut."
+        },
+        {
+          "place": "pasture",
+          "cast": [{"who": "perli", "x": 62, "y": 78, "size": 1.2, "do": "hop"}, {"who": "pippa", "x": 24, "y": 88, "size": 1.15}],
+          "props": [{"what": "honey", "x": 80, "y": 86, "size": 0.9}],
+          "text": "„Hilfst du sammeln? Von jeder Sorte zwei, dann ist der Topf voll.“"
+        }
+      ],
+      "after": [
+        {
+          "place": "pasture",
+          "fx": ["dust"],
+          "cast": [
+            {"who": "laus", "x": 72, "y": 62, "size": 0.8, "do": "hop"},
+            {"who": "laus", "x": 48, "y": 70, "size": 0.9, "do": "hop"},
+            {"who": "pippa", "x": 24, "y": 88, "size": 1.15, "do": "cheer"}
+          ],
+          "props": [{"what": "honey", "x": 60, "y": 87, "size": 1}, {"what": "honey", "x": 80, "y": 83, "size": 0.85}],
+          "text": "Alle Töpfe sind voll! Zum Dank gibt es Honigtau für unterwegs."
+        },
+        {
+          "place": "trail",
+          "fx": ["dust"],
+          "cast": [{"who": "pippa", "x": 42, "y": 87, "size": 1.15, "do": "walk"}, {"who": "perli", "x": 68, "y": 88, "size": 0.95, "do": "walk"}],
+          "text": "„Darf ich mitkommen?“, fragt Perli. Zu zweit wandert es sich gleich viel leichter."
+        }
+      ],
+      "map": [100, 300]
+    },
+    {
+      "id": "bach",
+      "name": "Trittsteine am Bach",
+      "sheet": "4-bach.json",
+      "icon": "stones",
+      "colors": {"background": "#2f5654", "panel": "#102422", "accent": "#9fe0d0", "text": "#eefaf5"},
+      "mood": ["dust"],
+      "goals": [58, 76, 84],
+      "help": {"extra": 1, "reroll": 1},
+      "intro": [
+        {"demo": "skip", "text": "Neu: die Sprungreihe. Du darfst Steine überspringen, aber nie zurück."},
+        {"demo": "free", "text": "Farbige Plus-Zeichen schenken dir ein Feld im Bereich dieser Farbe."}
+      ],
+      "before": [
+        {
+          "place": "brook",
+          "cast": [{"who": "pippa", "x": 30, "y": 93, "size": 1.05, "mood": "worried"}, {"who": "perli", "x": 62, "y": 95, "size": 0.95, "mood": "worried"}],
+          "text": "Ein Bach versperrt den Weg. Das Wasser gluckst und gurgelt."
+        },
+        {
+          "place": "brook",
+          "cast": [{"who": "pippa", "x": 30, "y": 93, "size": 1.05}, {"who": "perli", "x": 59, "y": 76, "size": 0.95, "do": "hop"}],
+          "text": "„Über die Steine!“, ruft Perli. „Aber nur vorwärts, zurück ist es zu rutschig.“"
+        }
+      ],
+      "after": [
+        {
+          "place": "brook",
+          "fx": ["dust"],
+          "cast": [{"who": "perli", "x": 59, "y": 57.5, "size": 0.7, "do": "hop"}, {"who": "pippa", "x": 81, "y": 52, "size": 0.6, "do": "cheer"}],
+          "text": "Hopp, hopp, hopp! Trocken am anderen Ufer."
+        },
+        {
+          "place": "brook",
+          "dark": true,
+          "fx": ["clouds"],
+          "cast": [{"who": "pippa", "x": 32, "y": 93, "size": 1.1, "mood": "wow"}, {"who": "perli", "x": 64, "y": 95, "size": 0.95, "mood": "worried"}],
+          "text": "Plötzlich wird es dunkel. In der Ferne grummelt es."
+        }
+      ],
+      "map": [54, 206]
+    },
+    {
+      "id": "gewitter",
+      "name": "Gewitter",
+      "icon": "storm",
+      "colors": {"background": "#45424d", "panel": "#1a1719", "accent": "#cbb9f5", "text": "#eeecf5"},
+      "soon": true,
+      "map": [86, 108]
+    },
+    {
+      "id": "wind",
+      "name": "Im Wind",
+      "icon": "wind",
+      "colors": {"background": "#33505d", "panel": "#13232b", "accent": "#a6cf45", "text": "#edf5f8"},
+      "soon": true,
+      "map": [180, 62]
+    },
+    {
+      "id": "teich",
+      "name": "Im Teich",
+      "icon": "pond",
+      "colors": {"background": "#57441c", "panel": "#1f190a", "accent": "#ffdb00", "text": "#fbf0d0"},
+      "soon": true,
+      "map": [282, 98]
+    },
+    {
+      "id": "regenbogen",
+      "name": "Regenbogen",
+      "icon": "rainbow",
+      "colors": {"background": "#3c5f8a", "panel": "#14253b", "accent": "#ffd45e", "text": "#f2f7ff"},
+      "soon": true,
+      "map": [308, 200]
+    },
+    {
+      "id": "nacht",
+      "name": "Nacht der Glühwürmchen",
+      "icon": "night",
+      "colors": {"background": "#12246e", "panel": "#090a24", "accent": "#c8f55a", "text": "#e8edff"},
+      "soon": true,
+      "map": [252, 296]
+    },
+    {
+      "id": "heimkehr",
+      "name": "Heimkehr",
+      "icon": "home",
+      "colors": {"background": "#63491f", "panel": "#291f0e", "accent": "#fc8a0c", "text": "#fdf1dd"},
+      "soon": true,
+      "map": [300, 410]
+    }
   ]
 }
