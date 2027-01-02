@@ -2,6 +2,14 @@
 
 Die Story-Kampagne steht in [`kampagne/kampagne.json`](../kampagne/kampagne.json), die Spielblätter der Kapitel liegen daneben im selben Ordner. Nach einem Push holt die App den neuen Stand selbst. Offline gilt der zuletzt geladene.
 
+## Namen der Figuren
+
+Alle Namen stehen genau einmal, ganz oben unter `names`. Texte nennen Figuren nur mit ihrer Kennung in geschweiften Klammern, zum Beispiel `"{pippa} winkt."` Die Kennungen links bleiben immer gleich, denn sie gehören zu den Zeichnungen. Ändern lässt sich nur der Name rechts.
+
+```
+"names": { "pippa": "Pippa", "perli": "Perli" }
+```
+
 ## Ein Kapitel
 
 | Feld | Bedeutung |

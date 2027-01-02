@@ -1,7 +1,17 @@
 {
   "format": "wuerfelameise-kampagne",
   "version": 1,
-  "name": "Pippa und die Lehmerde",
+  "name": "{pippa} und die Lehmerde",
+  "names": {
+    "pippa": "Pippa",
+    "perli": "Perli",
+    "broesel": "Brösel",
+    "flitz": "Flitz",
+    "glimm": "Glimm",
+    "emsa": "Emsa",
+    "toni": "Toni",
+    "krabbel": "Krabbel"
+  },
   "chapters": [
     {
       "id": "bau",
@@ -24,13 +34,13 @@
           "fx": ["dust"],
           "cast": [{"who": "pippa", "x": 70, "y": 87, "size": 1.25, "do": "hop"}],
           "props": [{"what": "die", "x": 88, "y": 88, "size": 0.9, "value": 5}],
-          "text": "Ein goldener Morgen am Ameisenhaufen. Pippa hat mal wieder nur Würfel im Kopf."
+          "text": "Ein goldener Morgen am Ameisenhaufen. {pippa} hat mal wieder nur Würfel im Kopf."
         },
         {
           "place": "nest",
           "fx": ["drip"],
           "cast": [{"who": "broesel", "x": 29, "y": 84, "size": 0.95, "flip": true, "mood": "worried"}, {"who": "pippa", "x": 76, "y": 86, "size": 1.1, "mood": "wow"}],
-          "text": "„Es tropft!“, brummt Brösel, der Baumeister. „Und bald kommt ein richtiges Unwetter.“"
+          "text": "„Es tropft!“, brummt {broesel}, der Baumeister. „Und bald kommt ein richtiges Unwetter.“"
         },
         {
           "place": "nest",
@@ -42,7 +52,7 @@
           "place": "hill",
           "fx": ["dust"],
           "cast": [{"who": "pippa", "x": 72, "y": 88, "size": 1.4, "do": "wave"}],
-          "text": "„Ich hole sie!“, ruft Pippa. Erst einmal packt sie Vorräte für den Weg."
+          "text": "„Ich hole sie!“, ruft {pippa}. Erst einmal packt sie Vorräte für den Weg."
         }
       ],
       "after": [
@@ -55,7 +65,7 @@
             {"who": "krabbel", "x": 54, "y": 85, "size": 0.85, "do": "wave"},
             {"who": "pippa", "x": 80, "y": 90, "size": 1.15}
           ],
-          "text": "Das Bündel ist voll. Emsa, Toni und Krabbel winken zum Abschied."
+          "text": "Das Bündel ist voll. {emsa}, {toni} und {krabbel} winken zum Abschied."
         },
         {
           "place": "trail",
@@ -85,7 +95,7 @@
           "place": "fog",
           "fx": ["fog"],
           "cast": [{"who": "pippa", "x": 46, "y": 88, "size": 1.2, "mood": "worried"}],
-          "text": "So dichter Nebel! Pippa sieht kaum noch ihre eigenen Fühler."
+          "text": "So dichter Nebel! {pippa} sieht kaum noch ihre eigenen Fühler."
         },
         {
           "place": "dew",
@@ -134,7 +144,7 @@
           "place": "clearing",
           "fx": ["dust"],
           "cast": [{"who": "perli", "x": 66, "y": 88, "size": 1.25, "do": "hop"}, {"who": "pippa", "x": 28, "y": 89, "size": 1.15, "mood": "wow"}],
-          "text": "„Hihi, erwischt!“ Eine kleine Blattlaus kugelt hervor. „Ich bin Perli!“"
+          "text": "„Hihi, erwischt!“ Eine kleine Blattlaus kugelt hervor. „Ich bin {perli}!“"
         },
         {
           "place": "pasture",
@@ -170,7 +180,7 @@
           "place": "trail",
           "fx": ["dust"],
           "cast": [{"who": "pippa", "x": 42, "y": 87, "size": 1.15, "do": "walk"}, {"who": "perli", "x": 68, "y": 88, "size": 0.95, "do": "walk"}],
-          "text": "„Darf ich mitkommen?“, fragt Perli. Zu zweit wandert es sich gleich viel leichter."
+          "text": "„Darf ich mitkommen?“, fragt {perli}. Zu zweit wandert es sich gleich viel leichter."
         }
       ],
       "map": [100, 300]
@@ -197,7 +207,7 @@
         {
           "place": "brook",
           "cast": [{"who": "pippa", "x": 30, "y": 93, "size": 1.05}, {"who": "perli", "x": 59, "y": 76, "size": 0.95, "do": "hop"}],
-          "text": "„Über die Steine!“, ruft Perli. „Aber nur vorwärts, zurück ist es zu rutschig.“"
+          "text": "„Über die Steine!“, ruft {perli}. „Aber nur vorwärts, zurück ist es zu rutschig.“"
         }
       ],
       "after": [

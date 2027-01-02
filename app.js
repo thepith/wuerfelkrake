@@ -3,8 +3,8 @@
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor, LEVELS, levelOf, play, entered, nextOf } = WK;
   const { regionsOf } = WKBlocks;
-  const APP = 22; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 20:34'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 23; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 20:39'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelameise-spiel', BEST = 'wuerfelameise-best', OPP = 'wuerfelameise-gegner', SHEETS = 'wuerfelameise-blaetter', USE = 'wuerfelameise-blatt', TIP = 'wuerfelameise-tipp', TON = 'wuerfelameise-ton', FOLLOW = 'wuerfelameise-folgen', LEVEL = 'wuerfelameise-staerke';
   const LNAME = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Profi' };
   /* Daten aus der Zeit vor der Umbenennung einmalig übernehmen */
