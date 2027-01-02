@@ -399,3 +399,154 @@ Jede `.json`-Datei direkt im Ordner [`blaetter/`](../blaetter) erscheint automat
 ## 18. Blätter drucken
 
 In der Blattübersicht erzeugt **Drucken (PDF)** eine A4-Seite mit einem großen oder zwei kleinen Blättern. Gedruckt werden nur Umrisse und Schrift. Jeder Bereich hat einen Buchstaben, ein Kästchen mit `B5` bedeutet also: in Bereich B eine 5 eintragen. `?` steht für einen beliebigen Bereich.
+
+## 19. Weitere Bausteine
+
+Alles hier ist freiwillig und im Editor einstellbar. Die Beispiele haben eigene, erfundene Werte.
+
+### Raster: Zusatzregeln für `grid`
+
+| Feld | Bedeutung |
+|---|---|
+| `rowPoints` | Punkte nach Anzahl der Kreuze **je Reihe**, ein Eintrag je Spalte |
+| `double` | `true`: Felder werden erst eingekreist, dann angekreuzt. Linienboni gibt es schon für Kreise, Punkte nur für Kreuze. |
+| `sweep` + `rowDice` | Würfel, die durch die Wahl in diesem Bereich aufs Tablett wandern, dürfen hier sofort auch angekreuzt werden. `rowDice` nennt je Reihe den Würfel. Der Würfel des Bereichs und Joker dürfen in jede Reihe. Gilt nur für die drei eigenen Wahlen. |
+| `rowByPick` | `true`, nur bei 3 Reihen: Der erste gewählte Würfel gehört in Reihe 1, der zweite in Reihe 2, der dritte in Reihe 3. Bei Extrawürfeln gilt der Platz, an dem der Würfel liegt. |
+| `passiveCells` | gleiche Form wie `cells` aus `0` und `1`: Mit Würfeln vom Tablett gehen nur die Felder mit `1`. |
+| `between` | Boni zwischen zwei Feldern übereinander, eine Reihe weniger als `cells`. Es gibt sie, wenn beide Felder voll sind. |
+| `same` | `true`: Für jeden weiteren bereits gewählten Würfel mit derselben Zahl darf man ein weiteres Feld mit dieser Zahl ankreuzen. Bei einem Würfel vom Tablett zählen die Würfel dort. |
+| `lineCells` | `0` und `1` in der Form von `cells`: Nur Felder mit `1` zählen für Linien. |
+| `cross` | zwei Würfel, zum Beispiel `["blau", "weiss"]`: Der erste bestimmt die Reihe, der zweite die Spalte. Mindestens 6 × 6 Felder, die Zahlen in `cells` sind dann egal. |
+
+Jede Linie in `rows`, `columns` und `diagonals` kann zusätzlich `need` haben: Mit `"need": 2` zählt sie schon ab 2 Kreuzen.
+
+```json
+{
+  "id": "stein", "name": "Steingarten", "die": "rot", "type": "grid",
+  "cells": [[4, 1, 6], [2, 5, 3], [3, 6, 1]],
+  "sweep": true, "rowDice": ["gelb", "gruen", "blau"],
+  "rowPoints": [2, 6, 13],
+  "columns": [{ "bonus": "extra" }, { "bonus": "return", "need": 2 }, null]
+}
+```
+
+```json
+{
+  "id": "wurf", "name": "Wurfreihen", "die": "gruen", "type": "grid",
+  "cells": [[1, 4, 5], [2, 3, 6], [5, 1, 2]], "rowByPick": true,
+  "passiveCells": [[1, 0, 1], [0, 1, 0], [1, 0, 1]],
+  "between": [["reroll", null, "extra"], [null, "joker", null]],
+  "rowPoints": [3, 7, 12]
+}
+```
+
+### Zahlenreihe: Zusatzregeln für `row`
+
+| Feld | Bedeutung |
+|---|---|
+| `bonusMin` | Mindestzahl je Feld für den **Bonus**. Eintragen darf man auch kleinere Zahlen. |
+| `choice` | `true`, nur mit `score: "sum"` und `factor`: Man wählt bei jedem Eintrag die halbe Zahl (aufgerundet) mit Bonus oder die Zahl mal `factor` ohne Bonus. Bei Faktor `0` geht nur die halbe. |
+| `effects` | Wirkung je Zahl: `points` gibt Punkte, `bonus: true` den Bonus des Felds, `repeat: true` trägt die Zahl sofort auch ins nächste Feld ein. Ist `effects` gesetzt, gibt es Feldboni nur noch bei Zahlen mit `bonus: true`. |
+
+```json
+{
+  "id": "halbe", "name": "Halbe Sachen", "die": "grau", "type": "row", "length": 4,
+  "score": "sum", "choice": true, "factor": [0, 2, 1, 3], "bonus": [null, "reroll", "extra", "shift"]
+}
+```
+
+```json
+{
+  "id": "wetter", "name": "Wetter", "die": "blau", "type": "row", "length": 5,
+  "score": "count", "points": [1, 3, 5, 8, 12],
+  "effects": { "2": { "repeat": true }, "5": { "points": 3 }, "6": { "bonus": true } },
+  "bonus": ["extra", "reroll", "treasure", "extra", "joker"]
+}
+```
+
+### Paare: Zusatzregeln für `pairs`
+
+`factors` ersetzt `factor` und nennt je **Zahl** einen Multiplikator, also doppelt so viele Einträge wie Paare. Mit `"signed": true` zählt die erste minus die zweite Zahl, auch ins Minus. `cellBonus` gibt je Zahl einen Bonus.
+
+```json
+{
+  "id": "waage", "name": "Waage", "die": "gelb", "type": "pairs", "length": 3, "signed": true,
+  "factors": [1, 1, 2, 1, 1, 2], "cellBonus": [null, "extra", null, "reroll", null, "joker"]
+}
+```
+
+### Art `bridge`: Brücke
+
+Von der Startzahl in der Mitte aus ist links jede Zahl genau 1 tiefer, rechts genau 1 höher als im Feld davor. Die Startzahl selbst geht auf beiden Seiten jederzeit und setzt die Folge zurück. `sides` beschreibt erst links, dann rechts, jeweils von innen nach außen. Es zählen die Punkte am äußersten vollen Feld jeder Seite. `extra` gibt Zusatzpunkte für jede eingetragene Zahl in einem Bereich.
+
+```json
+{
+  "id": "bogen", "name": "Bogen", "die": "blau", "sum": ["blau", "weiss"], "type": "bridge", "start": 7,
+  "sides": [
+    { "points": [2, 5, 9], "bonus": [null, "extra", "treasure"] },
+    { "points": [2, 5, 9], "bonus": ["reroll", null, "joker"] }
+  ],
+  "extra": [{ "from": 2, "to": 3, "points": 6 }]
+}
+```
+
+### Art `skip`: Sprungreihe
+
+Gedruckte Zahlen werden von links nach rechts angekreuzt. Überspringen ist erlaubt, zurück geht es nicht. `points` zählt die Kreuze. `between` nennt Boni zwischen zwei Nachbarfeldern (ein Eintrag weniger als `numbers`), die es gibt, wenn beide angekreuzt sind. `bonus` gibt es je Feld.
+
+```json
+{
+  "id": "trittstein", "name": "Trittsteine", "die": "gelb", "type": "skip",
+  "numbers": [4, 2, 6, 1, 5, 3], "points": [1, 4, 8, 13, 19, 26],
+  "between": ["reroll", null, "extra", null, "treasure"]
+}
+```
+
+### Art `lanes`: Mehrere Zeilen
+
+Mehrere Zeilen für denselben Würfel, bei jedem Eintrag ist die Zeile frei wählbar. Jede Zeile kann `rule`, `strict` und `resetAfter` wie `row` haben, dazu `bonus`. `sign` sagt, was ihre Summe zählt: `1` Pluspunkte, `-1` Minuspunkte, `0` nichts. `columnPoints` gibt es für Spalten, in denen alle Zeilen gefüllt sind.
+
+```json
+{
+  "id": "beete", "name": "Beete", "die": "gruen", "type": "lanes", "length": 4,
+  "lanes": [{ "rule": "down" }, { "sign": -1, "bonus": ["extra", null, "extra", null] }, { "sign": 1 }],
+  "columnPoints": [4, 6, 9, 13]
+}
+```
+
+### Art `regions`: Karte
+
+`map` zeichnet die Karte: Gleiche Zeichen bilden einen Teil, `.` ist eine Lücke. Ein Teil muss zusammenhängen und hat höchstens 6 Felder. Ein Würfel füllt einen ganzen Teil, wenn seine Zahl mindestens so groß ist wie der Teil. Der erste Teil muss in `start` stehen, jeder weitere einen vollen an einer Seite berühren.
+
+`columnPoints` gibt Punkte für volle Spalten, `fieldPoints` für jedes volle Feld, `cellBonus` Boni auf einzelnen Feldern. `groups` ordnet Teilen Gruppennamen zu, `groupBonus` gibt den Bonus, sobald alle Teile einer Gruppe voll sind.
+
+```json
+{
+  "id": "insel", "name": "Insel", "die": "rot", "type": "regions",
+  "map": ["aabb", "acb.", "ccdd"], "start": ["a"],
+  "groups": { "b": "Sand", "d": "Sand" }, "groupBonus": { "Sand": "weakest" },
+  "columnPoints": [4, 5, 7, 9]
+}
+```
+
+### Art `split`: Doppelfelder
+
+Jedes Feld hat eine obere und eine untere Hälfte. Beide Zeilen werden unabhängig von links nach rechts gefüllt. Sind beide Hälften voll, zählt ihre Summe mal `factor`. `bonus` gibt es nur für die untere Hälfte.
+
+```json
+{
+  "id": "schalen", "name": "Schalen", "die": "blau", "type": "split", "length": 4,
+  "factor": [1, 2, 1, 2], "bonus": ["extra", null, "reroll", "treasure"]
+}
+```
+
+### Leisten: `tracks`
+
+Ohne `tracks` sind Aktionen unbegrenzt. Mit `size` gibt es jede Aktion nur so oft, beim letzten Feld kommt der `bonus` dazu, danach verfallen weitere. Möglich für `reroll`, `extra`, `return` und `shift`. Bei `joker` nennt `values` der Reihe nach die Zahlen, `null` steht für eine freie Zahl.
+
+```json
+"tracks": {
+  "reroll": { "size": 5, "bonus": "free:*" },
+  "joker": { "values": [4, 1, null] }
+}
+```

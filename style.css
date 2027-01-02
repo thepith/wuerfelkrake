@@ -19,9 +19,9 @@ padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-botto
 .sea{position:relative;border-radius:18px;background:var(--deep);padding:8px 8px 6px}
 .pool{display:flex;justify-content:space-between;height:46px}
 .slot{width:46px;height:46px}
-.die{width:46px;height:46px;border-radius:12px;padding:0;display:block;transition:transform .15s}
+.die{width:46px;height:46px;border-radius:25%;padding:0;display:block;transition:transform .15s}
 .die svg{width:100%;height:100%;display:block}
-.die.can{box-shadow:0 0 0 2px var(--deep),0 0 0 4px rgba(255,255,255,.55)}
+.die.can{box-shadow:0 0 0 2px #1f2a17}
 .die.sel{transform:translateY(-4px) scale(1.08);box-shadow:0 0 0 3px var(--sun)}
 .die.no{opacity:.45}
 .die.spin{animation:spin .35s ease-out}
@@ -30,7 +30,7 @@ padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-botto
 .kr{position:relative;width:158px;height:74px;flex:none}
 .kr>svg{position:absolute;inset:0;width:100%;height:100%}
 .arm{position:absolute;width:30px;height:30px}
-.arm .die,.tray .die{width:30px;height:30px;border-radius:8px}
+.arm .die,.tray .die{width:30px;height:30px}
 .tray{flex:1;height:66px;border-radius:14px;background:#e0e4cd;color:var(--ink);padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between}
 .tray small{font-size:12px;opacity:.75}
 .tray div{display:flex;gap:4px;padding-bottom:4px}
@@ -43,16 +43,16 @@ padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-botto
 .btn:disabled{opacity:.35}
 /* Blatt */
 .sheet{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:6px;flex:1;align-content:start}
-.area{border-radius:14px;padding:4px 6px 6px;background:color-mix(in srgb,var(--c) 30%,var(--deep))}
+.area{border-radius:14px;padding:4px 6px 6px;background:var(--c);color:var(--ink)}
 .area.wide{grid-column:1/-1}
-.area h2{margin:0 0 3px;font-size:13px;line-height:1.3;display:flex;justify-content:space-between;color:#fff}
+.area h2{margin:0 0 3px;font-size:13px;line-height:1.3;display:flex;justify-content:space-between}
 .area h2 i{font-style:normal;font-weight:400;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;gap:3px;justify-content:center}
 .row+.row{margin-top:3px}
-.cell{position:relative;flex:1;height:34px;border-radius:9px;background:color-mix(in srgb,var(--c) 24%,white);color:var(--ink);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
-.cell.on{background:var(--c);color:var(--i,var(--ink))}
-.cell.on.x::after{content:"";position:absolute;width:20px;height:20px;left:calc(50% - 10px);top:calc(50% - 10px);background:linear-gradient(45deg,transparent 44%,var(--i) 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--i) 44% 56%,transparent 56%);opacity:.75}
-.cell.lock{opacity:.6}
+.cell{position:relative;flex:1;height:34px;border-radius:9px;background-color:color-mix(in srgb,var(--c) 14%,white);color:var(--ink);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.cell.on{background-color:#1f2a17;color:color-mix(in srgb,var(--c) 55%,white)}
+.cell.on.x::after{content:"";position:absolute;inset:3px;background:linear-gradient(to top right,transparent calc(50% - .9px),currentColor calc(50% - .9px) calc(50% + .9px),transparent calc(50% + .9px)),linear-gradient(to bottom right,transparent calc(50% - .9px),currentColor calc(50% - .9px) calc(50% + .9px),transparent calc(50% + .9px));opacity:.6}
+.cell.lock{background-color:color-mix(in srgb,var(--c) 42%,white);color:#1f2a17b8}
 .cell.hit{box-shadow:0 0 0 3px var(--sun);opacity:1;animation:puls 1s infinite alternate;z-index:1}
 @keyframes puls{to{box-shadow:0 0 0 3px var(--sun),0 0 12px 3px var(--sun)}}
 .cell.new{animation:pop .5s}
@@ -66,7 +66,7 @@ padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-botto
 .pair{flex:1;display:flex;gap:1px;position:relative}
 .pair .cell:first-of-type{border-radius:9px 2px 2px 9px}.pair .cell:last-of-type{border-radius:2px 9px 9px 2px}
 .under{display:flex;gap:3px;margin-top:2px;font-size:12px;line-height:17px;height:17px}
-.under span{flex:1;display:flex;justify-content:center;align-items:center;gap:3px}
+.under>span{flex:1;display:flex;justify-content:center;align-items:center;gap:3px}
 .stock{display:flex;gap:12px;justify-content:center;font-size:14px;grid-column:1/-1;line-height:20px}
 .stock span{display:flex;gap:4px;align-items:center}
 /* Fenster und Start */
@@ -110,8 +110,8 @@ textarea{font:14px/1.4 ui-monospace,Menlo,monospace!important;font-size:16px!imp
 .dice{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;margin-top:8px}.dice input[type=color]{width:44px;height:44px;border:0;border-radius:10px;padding:0;background:none}.ed .dice label{margin:0}
 .prev{pointer-events:none}.errs{margin:6px 0 0;padding-left:20px}
 .bo.star{background:none}.bo svg{width:100%;height:100%;display:block}.stock .bo.star{width:20px;height:20px}
-.scale{display:flex;gap:3px;margin-bottom:2px;font-size:12px;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}.scale span{flex:1;border-radius:6px;color:#ffffffc9}.area:not(.wide) .scale{gap:1px;font-size:11px}
-.scale .past{opacity:.5}.scale .now{background:var(--foam);color:var(--ink);font-weight:800}
+.scale{display:flex;gap:3px;margin-bottom:2px;font-size:12px;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}.scale span{flex:1;border-radius:6px;color:var(--ink)}.area:not(.wide) .scale{gap:1px;font-size:11px}
+.scale .past{opacity:.5}.scale .now{background:#1f2a17;color:#fff;font-weight:800}
 .say,.hint,.acts,.top,.sea{flex:none}.say{height:42px}.hint{min-height:46px;display:flex;align-items:center;justify-content:center;line-height:1.2}.hint.none{visibility:hidden}
 /* Wahl der Gegner */
 .die{position:relative}.die.aim{opacity:1;z-index:2;animation:aim .45s infinite alternate;box-shadow:0 0 0 4px var(--sun)}
@@ -132,7 +132,7 @@ body[data-p="1"]{--sea:#74504d;--deep:#452c2b;--own:#dcb5ae}body[data-p="2"]{--s
 body:not([data-p="0"]) #layer{--sea:#35522c;--deep:#20371a}
 body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px}
 .who.p0,.who.p1,.who.p2,.who.p3{background:var(--deep)}.who.p0.view{background:var(--foam)}.who.p1.view,.who.p2.view,.who.p3.view{background:var(--own)}
-.owner{background:var(--own,#fff);color:#1f2a17;border-radius:9px;padding:0 9px}
+.area .bo:not(.col):not(.star),.stock .bo:not(.col):not(.star){--b:#1f2a17}.owner{background:var(--own,#fff);color:#1f2a17;border-radius:9px;padding:0 9px}
 .t-row .mk,.t-pairs .mk{left:1px;top:1px;font-size:9px;line-height:11px;padding:0 3px}
 /* Tutor */
 .les{display:block;text-align:left;width:100%}.les:disabled{opacity:.5;cursor:default}.les b{display:block}.bar{display:block;height:8px;border-radius:4px;background:#ffffff26;margin:8px 0 4px;overflow:hidden}.bar u{display:block;height:100%;background:var(--sun)}
@@ -195,3 +195,21 @@ body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px
 /* gelbe Würfel brauchen Abstand zum gelben Rahmen */
 .die.sel,.die.aim{box-shadow:0 0 0 2px #1f2a17,0 0 0 5px var(--sun)}@keyframes aim{to{transform:translateY(-5px) scale(1.14);box-shadow:0 0 0 2px #1f2a17,0 0 0 6px var(--sun),0 0 16px 7px var(--sun)}}
 .lev{margin-top:-4px}.lev button{height:44px!important;font-size:15px!important;line-height:1.1}.lev small{display:block;font-size:10.5px;font-weight:400;opacity:.8}.box .lab{margin:12px 0 6px;font-size:14px}.box .lev{margin:0}
+/* Bereiche tragen die Farbe ihres Würfels, unabhängig von der Spielerfarbe; volle Felder sind dunkel */
+.cell.hit{background-color:#fff;color:var(--ink);animation:puls2 .9s infinite alternate}@keyframes puls2{from{box-shadow:0 0 0 2px #1f2a17,0 0 0 4px var(--sun)}to{box-shadow:0 0 0 2px #1f2a17,0 0 0 5px var(--sun),0 0 12px 6px var(--sun)}}
+.cell.hit{box-shadow:0 0 0 2px #1f2a17,0 0 0 5px var(--sun)}.cell.m-pc{outline:3px dashed #1f2a17}.cell.m-me{outline-color:#1f2a17}.cell.m-me.m-pc{outline:3px solid #1f2a17}.mk{border:1px solid #1f2a17}.ed .prev .area,.box .area{color:var(--ink)}
+.shell .bo.col,.area .bo.col{border-color:#1f2a17}
+/* weitere Bausteine */
+.sheet.fit .map .cell{height:calc(var(--h)*1.3)}
+.cell.ring::before{content:"";position:absolute;width:24px;height:24px;max-height:96%;left:calc(50% - 12px);top:50%;transform:translateY(-50%);border:2.5px solid #1f2a17;border-radius:50%}
+.cell.psv:not(.on){background-image:radial-gradient(#1f2a1745 1.2px,transparent 1.4px);background-size:6px 6px}.cell.ln{box-shadow:inset 0 0 0 2.5px #1f2a17}.cell.ln.on{box-shadow:0 0 0 1.5px #fff}.cell.ln.hit{box-shadow:0 0 0 2px #1f2a17,0 0 0 5px var(--sun)}
+.ax{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:12px}.lane>.ax{flex:0 0 18px}.mid{flex:1;display:flex;align-items:center;justify-content:center;font-size:17px;border:2px solid #1f2a17;border-radius:50%}
+.tw{display:flex;justify-content:center;height:12px;align-items:center;position:relative;z-index:1;pointer-events:none}.tw .bo{width:15px!important;height:15px!important;font-size:10px}.dot{width:12px;height:12px;border-radius:4px;border:1.5px solid #1f2a17;flex:none}
+.betw span{position:relative}.betw span>i{position:absolute;right:-10px;top:0;font-style:normal;display:flex}
+.lane .cell .bo,.map .cell .bo,.two2 .cell .bo,.pair .cell .bo{width:16px;height:16px;font-size:10px}.map .cell .bo{position:absolute;right:1px;bottom:1px}
+.map{display:grid;border:0}.map .cell{border:0 solid #1f2a17;border-radius:0}.grp{display:inline-flex;gap:3px;align-items:center;font-size:12px}.grp>i{width:14px;height:14px;border:1.5px solid #1f2a17;border-radius:3px;background-color:#fff}
+.two2{flex:1;display:flex;flex-direction:column;gap:1px}.two2 .cell{flex:none;width:100%}.two2 .cell:first-child{border-radius:9px 9px 2px 2px}.two2 .cell:last-child{border-radius:2px 2px 9px 9px}
+.gain small{font-size:10px}.stock{flex-wrap:wrap;row-gap:0;column-gap:10px}.stock small{display:inline-flex;align-items:center;gap:2px;font-size:11px;opacity:.9}.stock small .bo{width:14px;height:14px;font-size:9px}
+.vals>div{text-align:center}.vals small{display:block;font-size:12px;line-height:1.2;margin-top:3px}
+.mask{display:grid;gap:4px;margin-top:6px}.mask label{margin:0;display:flex;justify-content:center;align-items:center;min-height:40px;background:#ffffff1f;border-radius:8px;font-weight:700;gap:4px}.mask input{width:20px;height:20px;accent-color:var(--sun)}
+.map .cell.on{border-color:color-mix(in srgb,var(--c) 60%,white)}

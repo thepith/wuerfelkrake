@@ -1,0 +1,22 @@
+/* Zwei Probeblätter mit eigenen Werten, die zusammen alle Bausteine ab Version 20 benutzen */
+const W = require('../game.js'), dice = W.RIFF.dice, [o, y, gr, bl, li, wh] = dice.map(d => d.id);
+const base = (id, name, areas, more) => ({ format: W.FORMAT, version: 1, id, name, dice, rounds: { 1: 5, 2: 5, 3: 4, 4: 4 }, level: 'medium', treasure: { points: 2, min: 10 }, ...more, areas });
+const A = base('probe-a', 'Probe A', [
+  { id: 'ernte', name: 'Ernte', die: o, type: 'grid', cells: [[2, 5, 1, 6], [4, 1, 3, 5], [6, 2, 4, 3]], rowPoints: [2, 5, 9, 15], sweep: true, rowDice: [y, gr, bl], columns: [{ bonus: 'return' }, { bonus: 'extra' }, { bonus: 'joker' }, { bonus: 'free:paare' }] },
+  { id: 'kreise', name: 'Kreise', die: y, type: 'grid', half: true, double: true, cells: [[1, 4, 6], [5, 2, 3]], rows: [{ bonus: 'reroll' }, { bonus: 'shift' }], countPoints: [2, 5, 9, 14, 20, 27] },
+  { id: 'wurf', name: 'Wurfreihen', die: gr, type: 'grid', half: true, rowByPick: true, cells: [[1, 3, 5, 6], [2, 4, 6, 1], [3, 5, 2, 4]], passiveCells: [[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1]], between: [['extra', null, 'reroll', null], [null, 'joker', null, 'treasure']], rowPoints: [2, 4, 8, 13] },
+  { id: 'wirkung', name: 'Wirkung', die: bl, type: 'row', length: 7, score: 'count', points: [1, 2, 4, 6, 9, 12, 16], effects: { 2: { points: 1 }, 3: { repeat: true }, 4: { points: 3 }, 5: { bonus: true }, 6: { bonus: true, points: 2 } }, bonus: ['reroll', 'extra', 'joker', 'shift', 'treasure', 'return', 'extra'] },
+  { id: 'paare', name: 'Gefälle', die: li, type: 'pairs', length: 4, factors: [1, 1, 2, 1, 2, 2, 3, 2], signed: true, cellBonus: [null, 'reroll', null, 'shift', 'extra', null, null, 'joker'] },
+  { id: 'wahl', name: 'Halb oder mal', die: wh, type: 'row', length: 6, score: 'sum', choice: true, factor: [0, 2, 2, 3, 2, 3], bonus: [null, 'extra', 'reroll', 'return', 'shift', 'joker'] }
+], { tracks: { reroll: { size: 4, bonus: 'free:*' }, return: { size: 3, bonus: 'extra' }, joker: { values: [5, 2, null], bonus: 'treasure' }, shift: { size: 4, bonus: 'weakest' } }, gifts: ['return', 'joker', 'shift'] });
+const B = base('probe-b', 'Probe B', [
+  { id: 'bruecke', name: 'Brücke', die: o, sum: [o, wh], type: 'bridge', start: 7, sides: [{ points: [1, 3, 6, 10, 15], bonus: [null, 'extra', null, 'reroll', 'joker'] }, { points: [1, 3, 6, 10, 15], bonus: ['return', null, 'free:sprung', null, 'extra'] }], extra: [{ from: 2, to: 3, points: 5 }, { from: 11, to: 12, points: 5 }] },
+  { id: 'sprung', name: 'Sprünge', die: y, type: 'skip', numbers: [2, 5, 1, 4, 6, 3, 5, 2, 6, 1], points: [1, 3, 5, 8, 12, 17, 23, 30, 38, 47], between: ['reroll', null, 'extra', null, 'treasure', null, 'joker', null, 'extra'] },
+  { id: 'zeilen', name: 'Zeilen', die: gr, type: 'lanes', length: 5, lanes: [{ rule: 'up', strict: true, resetAfter: 6, bonus: [null, 'reroll', null, 'extra', null] }, { sign: -1, bonus: ['extra', null, 'shift', null, 'extra'] }, { sign: 1, bonus: [null, null, 'return', null, 'treasure'] }], columnPoints: [3, 5, 8, 11, 15] },
+  { id: 'kreuzung', name: 'Kreuzung', die: bl, half: true, type: 'grid', cross: [bl, wh], cells: Array(6).fill([1, 1, 1, 1, 1, 1]), rows: ['reroll', 'extra', 'shift', 'joker', 'free:karte', 'extra'].map(bonus => ({ bonus, need: 2 })), columns: [4, 6, 5, 7, 6, 4].map(points => ({ points, need: 2 })), diagonals: [{ points: 12, need: 2 }, { bonus: 'treasure', need: 2 }] },
+  { id: 'karte', name: 'Karte', die: li, half: true, type: 'regions', map: ['aabcc', 'adbcf', 'ddeef', 'ghhee'], start: ['a', 'd', 'g'], groups: { a: 'Moos', e: 'Moos', c: 'Sand', h: 'Sand' }, groupBonus: { Moos: 'extra', Sand: 'weakest' }, columnPoints: [3, 5, 7, 9, 12], cellBonus: [[null, 'reroll', null, null, null], [null, null, 'joker', null, null], [null, null, null, null, 'extra'], [null, null, null, null, null]] },
+  { id: 'doppel', name: 'Doppelfelder', die: y, type: 'split', length: 6, factor: [1, 1, 1, 2, 2, 3], bonus: [null, 'extra', 'reroll', null, 'treasure', 'extra'] },
+  { id: 'stufen', name: 'Stufen', die: o, sum: [o, bl], type: 'row', length: 6, score: 'sum', bonusMin: [4, 6, 7, 8, 9, 10], bonus: ['reroll', 'extra', 'shift', 'extra', 'joker', 'treasure'] },
+  { id: 'zusatz', name: 'Zusatz', die: gr, type: 'grid', same: true, cells: [[1, 2, 3, 4, 5, 6, 1, 2], [3, 4, 5, 6, 1, 2, 3, 4]], lineCells: [[1, 0, 1, 0, 1, 0, 1, 0], [0, 1, 0, 1, 0, 1, 0, 1]], rows: [{ bonus: 'extra' }, { bonus: 'reroll' }], rowPoints: [1, 2, 4, 6, 9, 12, 16, 21] }
+], { trayFallback: true });
+module.exports = { A, B };

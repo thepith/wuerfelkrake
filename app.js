@@ -1,9 +1,10 @@
 /* Würfelameise – Oberfläche */
 (function () {
   'use strict';
-  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor, LEVELS, levelOf, play } = WK;
-  const APP = 19; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 18:25'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor, LEVELS, levelOf, play, entered, nextOf } = WK;
+  const { regionsOf } = WKBlocks;
+  const APP = 20; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 18:58'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp', TON = 'wuerfelkrake-ton', FOLLOW = 'wuerfelkrake-folgen', LEVEL = 'wuerfelkrake-staerke';
   const LNAME = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Profi' };
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
@@ -64,28 +65,33 @@
     <ellipse cx="160" cy="78" rx="52" ry="44" fill="#c65b35"/><ellipse cx="132" cy="50" rx="11" ry="6" fill="#dc7d57" transform="rotate(-35 132 50)"/>
     <circle cx="140" cy="74" r="15" fill="#fff"/><circle cx="180" cy="74" r="15" fill="#fff"/><circle cx="143" cy="77" r="7.5" fill="#1f2a17"/><circle cx="177" cy="77" r="7.5" fill="#1f2a17"/><path d="M145 102q15 12 30 0" fill="none" stroke="#1f2a17" stroke-width="5" stroke-linecap="round"/>
     ${[['#f08a3c', 28, 66, 5], ['#9a6fdc', 248, 66, 3], ['#f4cf3a', 14, 146, 4], ['#4a90e2', 262, 146, 6], ['#52b45a', 46, 228, 2], ['#fbf7ee', 230, 228, 1]].map(([c, x, y, v]) => `<svg x="${x}" y="${y}" width="44" height="44" viewBox="0 0 48 48">${face(c, v)}</svg>`).join('')}</svg>`;
-  const GLYPH = { reroll: '↻', extra: '+1', treasure: '◆', weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.5 7.5 8 12 12 4 16 12 21.5 7.5 20 19Z" fill="#ffd45e" stroke="#8a5a00" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15.4" r="1.5" fill="#c0392b"/></svg>' };
-  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Königin' };
-  const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [, id, v] = x.split(':'); return (id === '*' ? 'Freies Feld' : 'Freies Feld ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
+  /* Zeichen in den Kreisen: als Bild, damit sie unabhängig von der Schrift genau mittig sitzen */
+  const pic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const txt = t => { const n = String(t).length, f = n > 1 ? 14.5 : 18; return pic(`<text x="12" y="${12 + f * 0.36}" text-anchor="middle" font-size="${f}" font-weight="800" fill="currentColor">${t}</text>`); };
+  const strk = d => pic(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const PLUS = strk('M12 6.5V17.5M6.5 12H17.5'), STAR = pic('<path d="M12 4 14.3 9.3 20 9.8 15.7 13.6 17 19.2 12 16.2 7 19.2 8.3 13.6 4 9.8 9.7 9.3Z" fill="currentColor"/>');
+  const GLYPH = { reroll: pic('<path d="M17.2 9.2A6 6 0 1 0 18 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.9 4.9V10.6H13.2Z" fill="currentColor"/>'), extra: txt('+1'), treasure: pic('<path d="M12 5 18.5 12 12 19 5.5 12Z" fill="currentColor"/>'), return: strk('M9.5 6 5.8 9.7 9.5 13.4M6.2 9.7H14A3.9 3.9 0 0 1 14 17.5H10'), joker: txt('J'), shift: txt('±1'), weakest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.5 7.5 8 12 12 4 16 12 21.5 7.5 20 19Z" fill="#ffd45e" stroke="#8a5a00" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15.4" r="1.5" fill="#c0392b"/></svg>' };
+  const BNAME = { reroll: 'Nachwürfeln', extra: 'Extrawürfel', treasure: 'Schatz', weakest: 'Königin', return: 'Rückholen', joker: 'Zahlenjoker', shift: 'Zahl ±1' };
+  const bname = (b, x) => { if (BNAME[x]) return BNAME[x]; if (x.includes('|')) return 'Wähle ' + x.split('|').map(y => bname(b, y).replace('Freies Feld ', '')).join(' oder '); const [kind, id, v] = x.split(':'), what = kind === 'free' ? 'Freies Feld' : 'Zusatzfeld'; return (id === '*' ? what : what + ' ' + areaOf(b, id).name) + (v ? ` mit ${v}` : ''); };
   const bo = (b, B) => list(B).filter(Boolean).map(x => {
     if (GLYPH[x]) return `<span class="bo ${x === 'weakest' ? 'star' : ''}" title="${BNAME[x]}">${GLYPH[x]}</span>`;
-    if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#1f2a17" title="${esc(bname(b, x))}">?</span>`;
+    if (x.includes('|')) return `<span class="bo col" style="background:#ffffff;color:#1f2a17" title="${esc(bname(b, x))}">${txt('?')}</span>`;
     const [, id, v] = x.split(':'), c = id === '*' ? '#ffffff' : colorOf(b, areaOf(b, id));
-    return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v || (id === '*' ? '★' : '+')}</span>`;
+    return `<span class="bo col" style="background:${c};color:${inkOn(c)}" title="${esc(bname(b, x))}">${v ? txt(v) : id === '*' ? STAR : PLUS}</span>`;
   }).join('');
 
   /* ---------- Ansicht ---------- */
   // T: laufende Tutor-Übung. Dann ist g nur eine Übungsstellung und wird nie gespeichert.
   const human = () => !(T && T.done) && g && g.phase !== 'over' && !g.players[g.cur].ai;
-  function hits() { // markierte Felder für den gewählten Würfel oder Bonus
+  function moves() { // Züge für den gewählten Würfel oder offenen Bonus
     if (!human() || view !== g.cur) return [];
-    const L = legal(g);
-    if (g.pending.length) return L.map(a => a.s);
-    return sel === null ? [] : L.filter(a => a.t === 'die' && a.k === sel).map(a => a.s);
+    const L = legal(g).filter(a => a.s);
+    return g.pending.length ? L : sel === null ? [] : L.filter(a => a.k === sel);
   }
+  const hits = () => moves().map(a => a.s); // markierte Felder
   function dieBtn(k, cls) {
-    const d = g.dice[k], can = human() && !g.pending.length && legal(g).some(a => a.t === 'die' && a.k === k);
-    const act = human() && d.v && !can && (g.phase === 'pick' ? d.at === 'pool' : g.phase === 'passive' && d.at === 'tray');
+    const d = g.dice[k], can = human() && !g.pending.length && legal(g).some(a => (a.t === 'die' || a.t === 'return') && a.k === k);
+    const act = human() && d.v && !can && !g.pending.length && (g.phase === 'extra' || g.phase === 'pick' ? g.phase === 'extra' || d.at === 'pool' : g.phase === 'passive' && d.at === 'tray');
     return `<button class="die ${cls || ''} ${can ? 'can' : ''} ${sel === k ? 'sel' : ''} ${act ? 'no' : ''} ${spin && d.at === 'pool' ? 'spin' : ''} ${aim === k ? 'aim' : ''}" data-die="${k}" aria-label="${esc(dieOf(g.board, d.c).name)} ${d.v || ''}" ${can ? '' : 'tabindex="-1"'}>${face(dieOf(g.board, d.c).color, d.v)}${g.inPassive && taken.turn === turnId() ? `<span class="tags">${taken.L.filter(t => t.k === k).map(t => `<i class="p${t.p}">${g.players[t.p].name[0]}</i>`).join('')}</span>` : ''}</button>`;
   }
   const turnId = () => g.round + '-' + g.active;
@@ -97,9 +103,10 @@
     if (g.phase === 'over') return 'Partie beendet';
     const p = g.players[g.cur];
     if (p.ai) return opening() ? `Ausgelost: ${p.name} beginnt.` : note || `${p.name} überlegt …`;
-    if (g.pending.length) return `<span>Bonus: ${bonusIcon(g.board, g.pending[0])}<br>Tippe auf ein leuchtendes Feld.</span>`;
+    if (g.pending.length) return `<span>${WK.optional(g.pending[0]) ? 'Zusatz' : 'Bonus'}: ${bonusIcon(g.board, g.pending[0])}<br>Tippe auf ein leuchtendes Feld.</span>`;
     if (sel !== null) return 'Tippe auf ein leuchtendes Feld.';
     const L = legal(g), none = !L.some(a => a.t === 'die');
+    if (g.phase === 'roll' && L.some(a => a.t === 'return')) return `<span>Tippe auf einen Würfel vom Tablett, um ihn zurückzuholen ${bo(g.board, 'return')} ${p.b}</span>`;
     if (g.phase === 'roll') return g.picks ? `Noch ${3 - g.picks} ${g.picks === 2 ? 'Wurf' : 'Würfe'}.` : opening() ? 'Ausgelost: Du beginnst.' : 'Du bist dran.' + recap();
     if (g.phase === 'pick') return none ? 'Kein Würfel passt.' : 'Wähle einen Würfel. Kleinere wandern aufs Tablett.';
     if (g.phase === 'passive') return none ? 'Vom Tablett passt nichts.' : L.some(a => a.t === 'die' && g.dice[a.k].at !== 'tray') ? 'Vom Tablett passt nichts. Nimm einen anderen Würfel.' : 'Nimm einen Würfel vom Tablett.';
@@ -109,23 +116,36 @@
     if (T && T.done) return `<button class="btn" data-t="list">Übersicht</button><button class="btn go" data-t="go" data-id="${T.L.id}">Nächste Übung</button>`;
     if (g.phase === 'over') return '<button class="btn go" data-do="result">Ergebnis</button>';
     if (!human()) return '<button class="btn" disabled>Gegner spielt</button>';
-    if (g.pending.length) return '';
     const L = legal(g), p = g.players[g.cur];
-    if (g.phase === 'roll') return '<button class="btn go" data-do="roll">Würfeln</button>';
+    if (g.pending.length) return L.some(a => a.t === 'skip') ? '<button class="btn" data-do="skip">Auslassen</button>' : '';
+    if (g.phase === 'roll') return L.some(a => a.t === 'roll') ? '<button class="btn go" data-do="roll">Würfeln</button>' : '<button class="btn go" data-do="pass">Weiter</button>';
     let h = '';
     if (g.phase === 'pick') h += `<button class="btn" data-do="reroll" ${p.r ? '' : 'disabled'}>↻ Nachwürfeln (${p.r})</button>`;
     if (L.some(a => a.t === 'pass')) h += `<button class="btn go" data-do="pass">${g.phase === 'extra' ? 'Fertig' : 'Weiter'}</button>`;
     return h;
   }
+  const sameNeed = ar => { const L = (ar.rows || []).concat(ar.columns || [], ar.diagonals || []).filter(Boolean); return L.length && L.every(l => l.need === L[0].need) ? L[0].need : 0; }; // alle Linien mit derselben Mindestzahl
+  const effText = ar => Object.entries(ar.effects).map(([n, e]) => `${n}: ${[e.points ? (e.points > 0 ? '+' : '') + e.points + 'P' : '', e.bonus ? 'Bonus' : '', e.repeat ? '2×' : ''].filter(Boolean).join(' ') || '–'}`).join(', ');
   const RULE = { up: '▲ höher', down: '▼ tiefer' };
   function info(b, ar) { // Kurzregel in der Kopfzeile
     const s = ar.sum ? ar.sum.map(d => esc(dieOf(b, d).name)).join(' + ') : '', eq = ar.strict ? '' : ' oder gleich';
     let t = '';
-    if (ar.type === 'pyramid') t = ar.points.join(' · ');
+    const need = ar.type === 'grid' && sameNeed(ar); const nm = d => esc(dieOf(b, d).name);
+    if (ar.type === 'bridge') t = `ab ${ar.start}: links −1, rechts +1`;
+    else if (ar.type === 'skip') t = 'nur nach rechts';
+    else if (ar.type === 'lanes') t = 'Zeile frei wählbar';
+    else if (ar.type === 'regions') t = 'Würfel ≥ Größe';
+    else if (ar.type === 'split') t = 'oben + unten';
+    else if (ar.cross) t = `↓ ${nm(ar.cross[0])}, → ${nm(ar.cross[1])}${sameNeed(ar) ? `, ab ${sameNeed(ar)}` : ''}`;
+    else if (ar.type === 'grid' && (ar.double || ar.rowByPick || ar.sweep || ar.same)) t = [ar.double && 'erst ○, dann ×', ar.rowByPick && 'Reihe = Wurf', ar.sweep && 'Kleinere mitnehmen', ar.same && 'gleiche Zahlen mitnehmen'].filter(Boolean).join(', ');
+    else if (ar.type === 'pyramid') t = ar.points.join(' · ');
     else if (ar.type === 'collect') t = `je ${ar.need}×`;
-    else if (ar.type === 'pairs') t = 'Unterschied' + (ar.factor > 1 ? ` ×${ar.factor}` : '');
+    else if (ar.type === 'pairs') t = (ar.signed ? 'erste minus zweite' : 'Unterschied') + (ar.factors ? '' : ar.factor > 1 ? ` ×${ar.factor}` : '');
+    else if (ar.type === 'row' && ar.choice) t = '½ mit Bonus oder ×';
+    else if (ar.type === 'row' && ar.effects) t = effText(ar);
     else if (ar.type === 'row') t = ar.rule === 'wave' ? `▲ höher${eq}, ▼ tiefer${eq}` : RULE[ar.rule] ? RULE[ar.rule] + eq + (ar.resetAfter ? `, nach ${ar.resetAfter} neu` : '') : ar.score === 'sum' ? (ar.doubleSame ? 'Summe, gleiche Zahl wie davor ×2' : 'Summe') : '';
     else if (ar.countPoints) t = 'nach Anzahl';
+    else if (need) t = `Linien ab ${need}`;
     return [s, t].filter(Boolean).join(', ');
   }
   /* Punkteleiste: n erreichte Schritte, der aktuelle Stand ist hervorgehoben */
@@ -140,6 +160,7 @@
       if (K.length) inner += `<span class="mk ${K.length > 1 ? 'both' : K[0][1]}">${K.map(m => m[2]).join('+')}</span>`;
       return `<button class="cell ${cls || ''} ${K.map(m => 'm-' + m[1]).join(' ')} ${h ? 'hit' : ''} ${nu ? 'new' : ''}" data-c="${c}" data-i="${i}" ${r === undefined ? '' : `data-r="${r}"`} ${st ? `style="${st}"` : ''} ${h ? '' : 'tabindex="-1"'}>${inner}</button>`;
     };
+    const WKScore = (ar, st) => score({ areas: [ar] }, { sheet: { [ar.id]: st } }).total;
     const draws = {
       pyramid(ar, st) {
         let h = '';
@@ -153,46 +174,93 @@
       collect(ar, st) {
         return scale(ar.points, st.filter(x => x >= ar.need).length) + `<div class="shells" style="grid-template-columns:repeat(${ar.half ? Math.min(3, ar.numbers.length) : Math.min(6, ar.numbers.length)},1fr)">` + ar.numbers.map((v, i) => {
           const q = Math.min(1, st[i] / ar.need) * 100;
-          return cell(ar.id, i, undefined, `<span>${v}</span>` + (q >= 100 ? '<span>✓</span>' : bo(b, ar.bonus && ar.bonus[i])), 'shell' + (q >= 100 ? ' on' : ''), q > 0 && q < 100 ? `background:linear-gradient(90deg,var(--c) ${q}%,transparent ${q}%),color-mix(in srgb,var(--c) 24%,white)` : '');
+          return cell(ar.id, i, undefined, `<span>${v}</span>` + (q >= 100 ? '<span>✓</span>' : bo(b, ar.bonus && ar.bonus[i])), 'shell' + (q >= 100 ? ' on' : ''), q > 0 && q < 100 ? `background-image:repeating-linear-gradient(45deg,#1f2a178c 0 2px,transparent 2px 6px);background-size:${q}% 100%;background-repeat:no-repeat` : '');
         }).join('') + '</div>' + (ar.half ? '' : '');
       },
       pairs(ar, st) {
         let h = '', k = '';
         for (let q = 0; q < ar.length; q++) {
           const x = st[2 * q], y = st[2 * q + 1];
-          h += '<div class="pair">' + [x, y].map((v, j) => cell(ar.id, 2 * q + j, undefined, v || '', v ? 'on' : 2 * q + j === st.length ? '' : 'lock')).join('') + '</div>';
-          k += `<span>${y ? '= ' + ar.factor * Math.abs(x - y) : bo(b, ar.bonus && ar.bonus[q])}</span>`;
+          const cb = ar.cellBonus || [], fc = ar.factors || [];
+          h += '<div class="pair">' + [x, y].map((v, j) => cell(ar.id, 2 * q + j, undefined, v || ((fc[2 * q + j] > 1 ? `<small>×${fc[2 * q + j]}</small>` : '') + bo(b, cb[2 * q + j])), v ? 'on' : 2 * q + j === st.length ? '' : 'lock')).join('') + '</div>';
+          k += `<span>${y ? '= ' + WKScore(ar, [x, y]) : bo(b, ar.bonus && ar.bonus[q])}</span>`;
         }
         return `<div class="row">${h}</div><div class="under">${k}</div>`;
       },
       row(ar, st) {
         const I = Array.from({ length: ar.length }, (_, i) => i);
         return (ar.score === 'count' ? scale(ar.points, st.length) : '') + '<div class="row">' + I.map(i => {
-          const v = st[i], f = ar.factor ? ar.factor[i] : 1, m = f * (v && i && ar.doubleSame && st[i - 1] === v ? 2 : 1);
+          const v = st[i], f = ar.factor ? ar.factor[i] : 1, m = (ar.choice ? 1 : f) * (v && i && ar.doubleSame && st[i - 1] === v ? 2 : 1);
           // Pfeil: nächste Zahl höher oder tiefer; nach der Neustart-Zahl entfällt er
           const dir = !i || (ar.resetAfter && st[i - 1] === ar.resetAfter) ? '' : ar.rule === 'up' || (ar.rule === 'wave' && i % 2) ? '▲' : ar.rule === 'down' || ar.rule === 'wave' ? '▼' : '';
-          const empty = [dir, ar.min && ar.min[i] > 1 ? '≥' + ar.min[i] : '', f > 1 ? '×' + f : ''].filter(Boolean).join(' ');
-          return cell(ar.id, i, undefined, v ? (ar.score === 'count' && !(ar.rule && ar.rule !== 'none') ? '✓' : v) + (m > 1 ? `<small>×${m}</small>` : '') : empty, v ? 'on' : i === st.length ? '' : 'lock');
-        }).join('') + '</div><div class="under">' + I.map(i => { return `<span>${st[i] ? '' : bo(b, ar.bonus && ar.bonus[i])}</span>`; }).join('') + '</div>';
+          const empty = [dir, ar.min && ar.min[i] > 1 ? '≥' + ar.min[i] : '', ar.choice ? (f ? `½|×${f}` : '½') : f > 1 ? '×' + f : ''].filter(Boolean).join(' ');
+          return cell(ar.id, i, undefined, v ? (ar.score === 'count' && !ar.effects && !(ar.rule && ar.rule !== 'none') ? '✓' : v) + (m > 1 ? `<small>×${m}</small>` : '') : empty, v ? 'on' : i === st.length ? '' : 'lock');
+        }).join('') + '</div><div class="under">' + I.map(i => { return `<span>${st[i] || !bo(b, ar.bonus && ar.bonus[i]) ? '' : (ar.bonusMin && ar.bonusMin[i] > 1 ? `≥${ar.bonusMin[i]} ` : '') + bo(b, ar.bonus[i])}</span>`; }).join('') + '</div>';
       },
       grid(ar, st) {
-        const w = ar.cells[0].length, R = ar.rows || [], C = ar.columns || [], D = ar.diagonals || [], side = R.some(Boolean);
-        const gain = l => (l ? (l.points ? `<em>${l.points}</em>` : '') + bo(b, l.bonus) : '');
-        const g1 = `grid-template-columns:repeat(${w},minmax(0,1fr))${side ? ' minmax(22px,auto)' : ''}`;
-        let h = `<div class="grid" style="${g1}">` + ar.cells.map((r, y) => r.map((n, x) => n === null ? '<span></span>' : cell(ar.id, x, y, n === 'x' ? '' : n + (ar.cellPoints && ar.cellPoints[y][x] ? `<small>${ar.cellPoints[y][x]}P</small>` : '') + (st[y][x] ? '' : bo(b, ar.cellBonus && ar.cellBonus[y][x])), st[y][x] ? 'on x' : '')).join('') + (side ? `<span class="gain">${gain(R[y])}</span>` : '')).join('');
-        if (C.some(Boolean)) h += ar.cells[0].map((_, x) => `<span class="gain">${gain(C[x])}</span>`).join('') + (side ? '<span></span>' : '');
+        const w = ar.cells[0].length, R = ar.rows || [], C = ar.columns || [], D = ar.diagonals || [], full = ar.double ? 2 : 1, side = R.some(Boolean) || ar.rowPoints || ar.rowDice, X = ar.cross;
+        const same = sameNeed(ar), gain = l => (l ? (l.need && !same ? `<small>ab ${l.need}</small>` : '') + (l.points ? `<em>${l.points}</em>` : '') + bo(b, l.bonus) : '');
+        const g1 = `grid-template-columns:${X ? '12px ' : ''}repeat(${w},minmax(0,1fr))${side ? ' minmax(22px,auto)' : ''}`;
+        const one = (n, x, y) => {
+          const v = st[y][x], q = ar.cellPoints && ar.cellPoints[y][x], cls = [v >= full ? 'on x' : v ? 'ring' : '', ar.passiveCells && ar.passiveCells[y][x] ? 'psv' : '', ar.lineCells && ar.lineCells[y][x] ? 'ln' : ''].join(' ');
+          return n === null ? '<span></span>' : cell(ar.id, x, y, n === 'x' || X ? '' : n + (q ? `<small>${q}P</small>` : '') + (v ? '' : bo(b, ar.cellBonus && ar.cellBonus[y][x])), cls);
+        };
+        let h = `<div class="grid" style="${g1}">` + (X ? '<span></span>' + ar.cells[0].map((_, x) => `<span class="ax">${x + 1}</span>`).join('') + (side ? '<span></span>' : '') : '') + ar.cells.map((r, y) => {
+          const m = st[y].filter(v => v >= full).length, tw = ar.between && ar.between[y] && ar.between[y].some(Boolean);
+          return (X ? `<span class="ax">${y + 1}</span>` : '') + r.map((n, x) => one(n, x, y)).join('') + (side ? `<span class="gain">${ar.rowDice ? `<i class="dot" style="background:${dieOf(b, ar.rowDice[y]).color}"></i>` : ''}${gain(R[y])}${ar.rowPoints ? `<em>${m ? ar.rowPoints[m - 1] : 0}</em>` : ''}</span>` : '') +
+            (tw ? ar.between[y].map((B, x) => `<span class="tw">${st[y][x] && st[y + 1][x] ? '' : bo(b, B)}</span>`).join('') + (side ? '<span></span>' : '') : '');
+        }).join('');
+        if (C.some(Boolean)) h += (X ? '<span></span>' : '') + ar.cells[0].map((_, x) => `<span class="gain">${gain(C[x])}</span>`).join('') + (side ? '<span></span>' : '');
         h += '</div>';
-        const ex = [D[0] && '↘ ' + gain(D[0]), D[1] && '↗ ' + gain(D[1])].filter(Boolean);
-        return (ar.countPoints ? scale(ar.countPoints, st.flat().filter(Boolean).length - ar.cells.flat().filter(c => c === 'x').length) : '') + h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
+        const ex = [D[0] && '↘\uFE0E ' + gain(D[0]), D[1] && '↗\uFE0E ' + gain(D[1])].filter(Boolean);
+        return (ar.countPoints ? scale(ar.countPoints, st.flat().filter(v => v >= full).length - ar.cells.flat().filter(c => c === 'x').length) : '') + (ar.rowPoints ? scale(ar.rowPoints, 0) : '') + h + (ex.length ? `<div class="gain wide">${ex.join(' &nbsp; ')}</div>` : '');
+      },
+      bridge(ar, st) {
+        const S = ar.sides, idx = [...S[0].points.map((_, i) => [0, i]).reverse(), null, ...S[1].points.map((_, i) => [1, i])];
+        const line = (f, mid, cls) => `<div class="${cls}">${idx.map(q => (q ? f(...q) : mid)).join('')}</div>`, X = ar.extra || [];
+        return line((r, i) => `<span class="${i === st[r].length - 1 ? 'now' : i < st[r].length ? 'past' : ''}">${S[r].points[i]}</span>`, '<span></span>', 'scale') +
+          line((r, i) => { const v = st[r][i]; return cell(ar.id, i, r, v || (i === st[r].length ? (r ? '+1' : '−1') : ''), v ? 'on' : i === st[r].length ? '' : 'lock'); }, `<b class="mid">${ar.start}</b>`, 'row') +
+          line((r, i) => `<span>${st[r][i] ? '' : bo(b, (S[r].bonus || [])[i])}</span>`, '<span></span>', 'under') + (X.length ? `<div class="gain wide">${X.map(e => `je Zahl ${e.from}–${e.to}: <em>${e.points > 0 ? '+' : ''}${e.points}</em>`).join(' &nbsp; ')}</div>` : '');
+      },
+      skip(ar, st) {
+        const last = st.lastIndexOf(1), I = ar.numbers.map((n, i) => i);
+        return scale(ar.points, st.filter(Boolean).length) + '<div class="row">' + I.map(i => cell(ar.id, i, undefined, ar.numbers[i], st[i] ? 'on x' : i < last ? 'lock' : '')).join('') + '</div>' +
+          `<div class="under betw">${I.map(i => `<span>${st[i] || i < last ? '' : bo(b, (ar.bonus || [])[i])}<i>${i + 1 < I.length && !(st[i] && st[i + 1]) && !(i < last && !st[i]) ? bo(b, (ar.between || [])[i]) : ''}</i></span>`).join('')}</div>`;
+      },
+      lanes(ar, st) {
+        const P = ar.columnPoints, sg = R => (R.sign ? (R.sign > 0 ? '+' : '−') : '') + (R.rule && R.rule !== 'none' ? { up: '▲', down: '▼', wave: '▲▼' }[R.rule] : '') || '○';
+        return ar.lanes.map((R, r) => `<div class="row lane"><b class="ax">${sg(R)}</b>${Array.from({ length: ar.length }, (_, i) => { const v = st[r][i]; return cell(ar.id, i, r, v || bo(b, (R.bonus || [])[i]), v ? 'on' : i === st[r].length ? '' : 'lock'); }).join('')}</div>`).join('') +
+          (P ? `<div class="scale lane"><b class="ax"></b>${P.map((p, i) => `<span class="${st.every(L => L.length > i) ? 'now' : ''}">${p}</span>`).join('')}</div>` : '');
+      },
+      regions(ar, st) {
+        const G = regionsOf(ar), M = ar.map, at = (y, x) => (M[y] && M[y][x]) || '.', names = [...new Set(Object.values(ar.groups || {}))];
+        const look = ['none', 'repeating-linear-gradient(45deg,#1f2a1726 0 2px,transparent 2px 6px)', 'radial-gradient(#1f2a1738 1.3px,transparent 1.5px) 0 0/6px 6px', 'repeating-linear-gradient(90deg,#1f2a1726 0 2px,transparent 2px 6px)', 'repeating-linear-gradient(-45deg,#1f2a1726 0 1px,transparent 1px 4px)'];
+        let h = `<div class="map" style="grid-template-columns:repeat(${M[0].length},minmax(0,1fr))">` + M.map((row, y) => [...row].map((c, x) => {
+          if (c === '.' || c === ' ') return '<span></span>';
+          const [r, i] = G[c][0], on = st[y][x], first = r === y && i === x, e = (a, q) => (a === c ? '0' : q), B = (ar.cellBonus || [])[y], n = names.indexOf((ar.groups || {})[c]) + 1;
+          const edge = `border-width:${e(at(y - 1, x), '2px')} ${e(at(y, x + 1), '2px')} ${e(at(y + 1, x), '2px')} ${e(at(y, x - 1), '2px')}`;
+          return cell(ar.id, i, r, (first ? (ar.start.includes(c) && !on ? '▸' : '') + G[c].length : '') + (on ? '' : bo(b, B && B[x])), on ? 'on' : '', edge + (on || !n ? '' : `;background-image:${look[n % 5].replace(/\) 0 0\/6px 6px/, ')')};${n % 5 === 2 ? 'background-size:6px 6px' : ''}`));
+        }).join('')).join('') + '</div>';
+        if (ar.columnPoints) h += `<div class="scale">${ar.columnPoints.map((p, x) => `<span class="${M.every((r, y) => at(y, x) === '.' || st[y][x]) ? 'now' : ''}">${p}</span>`).join('')}</div>`;
+        if (ar.groupBonus) h += `<div class="gain wide">${Object.entries(ar.groupBonus).map(([n, B]) => { const k = names.indexOf(n) + 1, done = Object.keys(G).every(c => ar.groups[c] !== n || st[G[c][0][0]][G[c][0][1]]); return `<span class="grp${done ? ' done' : ''}"><i style="background-image:${look[k % 5].replace(/\) 0 0\/6px 6px/, ')')}${k % 5 === 2 ? ';background-size:6px 6px' : ''}"></i>${esc(n)} ${done ? '✓' : bo(b, B)}</span>`; }).join(' ')}</div>`;
+        return h;
+      },
+      split(ar, st) {
+        const I = Array.from({ length: ar.length }, (_, i) => i), f = i => (ar.factor ? ar.factor[i] : 1);
+        return '<div class="row">' + I.map(i => `<div class="two2">${[0, 1].map(r => cell(ar.id, i, r, st[r][i] || (r ? bo(b, (ar.bonus || [])[i]) : ''), st[r][i] ? 'on' : i === st[r].length ? '' : 'lock')).join('')}</div>`).join('') + '</div>' +
+          `<div class="under">${I.map(i => `<span>${st[0][i] && st[1][i] ? '= ' + (st[0][i] + st[1][i]) * f(i) : f(i) > 1 ? '×' + f(i) : ''}</span>`).join('')}</div>`;
       }
     };
     const T = b.treasure && JSON.stringify(b).includes('"treasure"', JSON.stringify(b).indexOf('"areas"')), K = JSON.stringify(b).includes('"weakest"');
     // zwei benachbarte breite Raster dürfen bei Platzmangel nebeneinander stehen
-    const duo = new Set(), slim = ar => !ar.half && (ar.type === 'grid' ? ar.cells[0].length <= 5 : ar.type === 'collect' ? ar.numbers.length <= 6 : ar.type === 'pyramid' && ar.rows[0].length <= 6);
+    const duo = new Set(), slim = ar => !ar.half && (ar.type === 'grid' ? ar.cells[0].length <= 5 : ar.type === 'regions' ? ar.map[0].length <= 8 : ar.type === 'lanes' ? ar.length <= 6 : ar.type === 'split' ? ar.length <= 6 : ar.type === 'collect' ? ar.numbers.length <= 6 : ar.type === 'pyramid' && ar.rows[0].length <= 6);
     for (let n = 0; n + 1 < b.areas.length; n++) if (slim(b.areas[n]) && slim(b.areas[n + 1])) { duo.add(n); duo.add(n + 1); n++; }
+    const J = JSON.stringify(b), tr = (k, n) => { const t = (b.tracks || {})[k], u = ((p.t || {})[k]) || 0, size = t && (t.values ? t.values.length : t.size); return `${n}${t ? ` <small>${u}/${size}${t.bonus && u < size ? ' ' + bo(b, t.bonus) : ''}</small>` : ''}`; };
+    const more = ['return', 'joker', 'shift'].filter(k => J.includes(`"${k}"`)), tight = more.length || b.tracks || (T && K);
+    const val = { return: p.b || 0, joker: (p.j || []).map(n => n || '?').join(' ') || 0, shift: p.h || 0 };
     return `<section class="sheet" aria-label="Blatt von ${esc(p.name || '')}">
-      <div class="stock">${p.ai ? `<b class="owner">${esc(p.name)}</b>` : ''}<span>${bo(b, 'reroll')} ${p.r}${T && K ? '' : ' Nachwürfeln'}</span><span>${bo(b, 'extra')} ${p.x}${T && K ? '' : ' Extrawürfel'}</span>${T ? `<span>${bo(b, 'treasure')} ${p.s} = ${o.treasure}</span>` : ''}${K ? `<span>${bo(b, 'weakest')} ${p.w} = ${o.weakest}</span>` : ''}</div>
-      ${b.areas.map((ar, n) => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} ${duo.has(n) ? 'duo' : ''} t-${ar.type}" style="--c:${c};--i:${inkOn(c)}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
+      <div class="stock">${p.ai ? `<b class="owner">${esc(p.name)}</b>` : ''}<span>${bo(b, 'reroll')} ${tr('reroll', p.r)}${tight ? '' : ' Nachwürfeln'}</span><span>${bo(b, 'extra')} ${tr('extra', p.x)}${tight ? '' : ' Extrawürfel'}</span>${more.map(k => `<span>${bo(b, k)} ${tr(k, val[k])}</span>`).join('')}${T ? `<span>${bo(b, 'treasure')} ${p.s} = ${o.treasure}</span>` : ''}${K ? `<span>${bo(b, 'weakest')} ${p.w} = ${o.weakest}</span>` : ''}</div>
+      ${b.areas.map((ar, n) => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} ${duo.has(n) ? 'duo' : ''} t-${ar.type}" style="--c:${c}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
     </section>`;
   }
   /* Passt die Ansicht an die Bildschirmhöhe an. Die gefundene Stufe gilt weiter, damit nichts springt. */
@@ -271,11 +339,27 @@
   const P = (a) => a.join(', ');
   function ruleText(b, ar) {
     const B = [], S = ar.sum ? `Es zählt die Summe aus ${ar.sum.map(d => esc(dieOf(b, d).name)).join(' und ')}, egal wo die beiden Würfel liegen. ` : '';
+    const dn = d => esc(dieOf(b, d).name);
+    if (ar.type === 'bridge') return S + `Von der Mitte (${ar.start}) aus trägst du links immer genau 1 weniger ein, rechts genau 1 mehr als im Feld davor. Eine ${ar.start} geht auf beiden Seiten jederzeit, danach geht es wieder von dort weiter. Je Seite zählt die Zahl über dem äußersten vollen Feld.${(ar.extra || []).map(e => ` Jede Zahl von ${e.from} bis ${e.to} bringt ${e.points > 0 ? '+' : ''}${e.points}.`).join('')}`;
+    if (ar.type === 'skip') return S + `Kreuze Zahlen von links nach rechts an. Du darfst Felder überspringen, aber nicht mehr zurück. Boni zwischen zwei Feldern gibt es, wenn beide angekreuzt sind. Es zählt die Anzahl: ${P(ar.points)} Punkte.`;
+    if (ar.type === 'lanes') return S + `Wähle bei jedem Eintrag eine Zeile und fülle sie von links nach rechts. ${ar.lanes.map((R, r) => `Zeile ${r + 1}: ${[R.rule === 'up' ? 'jede Zahl höher' + (R.strict ? '' : ' oder gleich') : R.rule === 'down' ? 'jede Zahl tiefer' + (R.strict ? '' : ' oder gleich') : R.rule === 'wave' ? 'abwechselnd höher und tiefer' : 'jede Zahl', R.resetAfter && R.rule !== 'none' ? `nach ${R.resetAfter} neu` : '', R.sign ? (R.sign > 0 ? 'Summe sind Pluspunkte' : 'Summe sind Minuspunkte') : 'zählt nicht einzeln'].filter(Boolean).join(', ')}.`).join(' ')}${ar.columnPoints ? ` Volle Spalten bringen ${P(ar.columnPoints)} Punkte.` : ''}`;
+    if (ar.type === 'regions') return S + `Ein Würfel füllt einen ganzen Teil, wenn er mindestens so hoch ist wie die Zahl darin. Beginne bei einem Teil mit ▸. Danach muss jeder neue Teil einen vollen an einer Seite berühren.${ar.columnPoints ? ` Volle Spalten bringen ${P(ar.columnPoints)} Punkte.` : ''}${ar.fieldPoints ? ` Jedes volle Feld zählt ${ar.fieldPoints}.` : ''}${ar.groupBonus ? ' Sind alle Teile mit demselben Muster voll, gibt es den Bonus darunter.' : ''}`;
+    if (ar.type === 'split') return S + `Fülle oben und unten getrennt, jeweils von links nach rechts. Boni gibt es nur unten. Sind beide Hälften voll, zählt ihre Summe${ar.factor ? ', bei ×-Feldern vervielfacht' : ''}.`;
     if (ar.type === 'pyramid') return S + `Kreuze die Zahl an. Ein oberes Feld geht erst, wenn beide Felder darunter angekreuzt sind. Punkte je Feld von unten nach oben: ${P(ar.points)}.`;
     if (ar.type === 'collect') return S + `Jede Zahl brauchst du ${ar.need}-mal. Für 1 bis ${ar.numbers.length} volle Zahlen gibt es ${P(ar.points)} Punkte.`;
-    if (ar.type === 'pairs') return S + `Zwei Zahlen bilden ein Paar. Der Unterschied zählt ${ar.factor}-fach.`;
+    if (ar.type === 'pairs') return S + `Zwei Zahlen bilden ein Paar. ${ar.factors ? 'Jede Zahl wird mit dem × im Feld malgenommen. ' : ''}${ar.signed ? 'Es zählt die erste minus die zweite, auch ins Minus' : 'Es zählt der Unterschied'}${ar.factors || ar.factor === 1 ? '' : `, ${ar.factor}-fach`}. Ein halbes Paar zählt nicht.`;
     if (ar.type === 'grid') {
-      B.push('Kreuze die passende Zahl an.');
+      const N = (ar.rows || []).concat(ar.columns || [], ar.diagonals || []).some(l => l && l.need);
+      B.push(ar.cross ? `Zwei Würfel bestimmen das Feld: ${dn(ar.cross[0])} die Reihe, ${dn(ar.cross[1])} die Spalte.` : 'Kreuze die passende Zahl an.');
+      if (ar.double) B.push('Jedes Feld wird erst eingekreist und beim zweiten Mal angekreuzt. Linien zählen für Boni schon mit Kreisen, Punkte gibt es nur für Kreuze.');
+      if (ar.rowByPick) B.push('Die Reihe richtet sich danach, ob es dein erster, zweiter oder dritter gewählter Würfel ist.');
+      if (ar.passiveCells) B.push('Mit einem Würfel vom Tablett gehen nur die gepunkteten Felder.');
+      if (ar.same) B.push('Für jeden weiteren Würfel mit gleicher Zahl, den du schon gewählt hast, darfst du ein weiteres Feld dieser Zahl ankreuzen. Beim Tablett zählen die Würfel dort.');
+      if (ar.sweep) B.push(`Alle Würfel, die durch deine Wahl aufs Tablett wandern, darfst du hier auch ankreuzen: ${ar.rowDice.map((d, y) => `${dn(d)} in Reihe ${y + 1}`).join(', ')}, Joker überall.`);
+      if (ar.between) B.push('Boni zwischen zwei Feldern gibt es, wenn beide darüber und darunter voll sind.');
+      if (ar.rowPoints) B.push(`Je Reihe zählt die Anzahl der Kreuze: ${P(ar.rowPoints)} Punkte.`);
+      if (ar.lineCells) B.push('Für Linien zählen nur die dick umrandeten Felder.');
+      if (N) B.push(sameNeed(ar) ? `Linien zählen schon ab ${sameNeed(ar)} Kreuzen.` : 'Linien mit „ab“ zählen schon ab so vielen Kreuzen.');
       if ((ar.rows || []).concat(ar.columns || [], ar.diagonals || []).some(Boolean)) B.push('Volle Linien bringen die Punkte und Boni am Rand.');
       if (ar.countPoints) B.push(`Nach Anzahl der Kreuze gibt es ${P(ar.countPoints)} Punkte.`);
       return S + B.join(' ');
@@ -286,8 +370,11 @@
     if (ar.rule === 'down') B.push(`Jede Zahl muss tiefer${eq} sein als die davor.`);
     if (ar.rule === 'wave') B.push(`Abwechselnd höher${eq} (▲) und tiefer${eq} (▼) als die Zahl davor.`);
     if (ar.resetAfter && ar.rule !== 'none') B.push(`Nach einer ${ar.resetAfter} ist jede Zahl erlaubt.`);
+    if (ar.choice) B.push('Wähle bei jedem Eintrag: halbe Zahl (aufgerundet) mit Bonus oder die Zahl mal dem Wert im Feld ohne Bonus.');
+    if (ar.bonusMin) B.push('Einen Bonus mit ≥ gibt es nur, wenn die Zahl mindestens so hoch ist.');
+    if (ar.effects) B.push(`Jede Zahl hat eine Wirkung: ${effText(ar)}.${Object.values(ar.effects).some(e => e.repeat) ? ' 2× heißt: sofort auch ins nächste Feld.' : ''}`);
     if (ar.min) B.push('Die Zahl muss mindestens den Wert im Feld haben.');
-    B.push(ar.score === 'sum' ? 'Alle Zahlen werden addiert' + (ar.factor ? ', bei ×-Feldern vervielfacht.' : '.') : `Es zählt die Anzahl: ${P(ar.points)} Punkte.`);
+    B.push(ar.score === 'sum' ? 'Alle Zahlen werden addiert' + (ar.factor && !ar.choice ? ', bei ×-Feldern vervielfacht.' : '.') : `Es zählt die Anzahl: ${P(ar.points)} Punkte.`);
     if (ar.doubleSame) B.push('Steht dieselbe Zahl direkt davor, zählt sie doppelt.');
     return S + B.join(' ');
   }
@@ -300,6 +387,7 @@
       ${b.areas.map(ar => `<h3>${esc(ar.name)}</h3><p>${ruleText(b, ar)}</p>`).join('')}
       <h3>Joker und Boni</h3>${W.length ? `<p>In jedem Bereich einsetzbar: ${W.join(', ')}.</p>` : ''}
       <p>${bo(b, 'reroll')} Nachwürfeln: alle freien Würfel neu werfen.</p><p>${bo(b, 'extra')} Extrawürfel: am Ende des Zuges zusätzlich irgendeinen Würfel nutzen, jeden nur einmal.</p>
+      ${J.includes('"return"') ? `<p>${bo(b, 'return')} Rückholen: vor deinem 2. oder 3. Wurf einen Würfel vom Tablett wieder mitwürfeln.</p>` : ''}${J.includes('"joker"') ? `<p>${bo(b, 'joker')} Zahlenjoker: den gewählten Würfel mit der Zahl auf dem Joker eintragen, bei ? mit jeder Zahl.</p>` : ''}${J.includes('"shift"') ? `<p>${bo(b, 'shift')} Zahl ±1: die Zahl eines Würfels vom Tablett um 1 ändern, auch mehrmals.</p>` : ''}${b.tracks ? '<p>Kleine Zahlen neben dem Vorrat zeigen, wie viele du schon bekommen hast. Am Ende der Leiste gibt es den Bonus daneben, danach verfallen weitere.</p>' : ''}
       ${b.treasure ? `<p>${bo(b, 'treasure')} Schatz: ${b.treasure.points} Punkte für jeden Bereich mit mindestens ${b.treasure.min} Punkten.</p>` : ''}${J.includes('"weakest"') ? `<p>${bo(b, 'weakest')} Königin: zählt so viel wie dein schwächster Bereich.</p>` : ''}
       <p>${bo(b, 'free:' + b.areas[0].id)} Farbfeld: ein Feld dort frei füllen. Steht eine Zahl darauf, gilt genau diese.${J.includes('|free:') ? ' Bei ? wählst du zwischen mehreren Bereichen.' : ''}</p>
       <button class="btn go" data-do="close">Alles klar</button>`);
@@ -358,21 +446,25 @@
   /* ---------- Zugtipp ---------- */
   function fieldName(b, s) {
     const ar = areaOf(b, s.c), n = esc(ar.name);
+    if (ar.type === 'regions') return `${n}, Teil mit ${regionsOf(ar)[s.g].length} Feldern ab Reihe ${s.r + 1}, Spalte ${s.i + 1}`;
+    if (ar.type === 'bridge') return `${n}, ${s.r ? 'rechts' : 'links'}, Feld ${s.i + 1}`;
+    if (ar.type === 'lanes' || ar.type === 'split') return `${n}, Zeile ${s.r + 1}, Feld ${s.i + 1}`;
     if (ar.type === 'grid') return `${n}, Reihe ${s.r + 1}, Spalte ${s.i + 1}`;
     if (ar.type === 'pyramid') return `${n}, Reihe ${s.r + 1} von unten, Feld ${s.i + 1}`;
     if (ar.type === 'collect') return `${n}, Zahl ${ar.numbers[s.i]}`;
     if (ar.type === 'pairs') return `${n}, Paar ${(s.i >> 1) + 1}`;
     return `${n}, Feld ${s.i + 1}`;
   }
-  const moveName = (q, a) => a.t === 'reroll' ? 'nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? 'keinen Extrawürfel einsetzen' : 'aussetzen')
-    : (a.t === 'die' ? `${esc(dieOf(q.board, q.dice[a.k].c).name)} ${q.dice[a.k].v}` : `Zahl ${a.s.v}`) + ' → ' + fieldName(q.board, a.s);
+  const how = a => (a.s && a.s.m ? (a.s.m === 'half' ? ' ½' : ' ×') : '') + (a.j !== undefined ? ` J${a.s.v}` : '') + (a.h ? ` ±${a.h}` : ''); // Zusatz: halbiert, vervielfacht, Joker, verschoben
+  const moveName = (q, a) => a.t === 'skip' ? 'Zusatzfeld auslassen' : a.t === 'roll' ? 'würfeln' : a.t === 'return' ? `${esc(dieOf(q.board, q.dice[a.k].c).name)} ${q.dice[a.k].v} zurückholen` : a.t === 'reroll' ? 'nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? 'keinen Extrawürfel einsetzen' : 'aussetzen')
+    : (a.t === 'die' ? `${esc(dieOf(q.board, q.dice[a.k].c).name)} ${q.dice[a.k].v}` : `Zahl ${a.s.v}`) + how(a) + ' → ' + fieldName(q.board, a.s);
   /* Zug als Symbole: Würfel → farbiges Schild des Bereichs; der Text bleibt für Vorlesen und Kopieren */
   const mini = (c, v) => `<span class="mini">${face(c, v)}</span>`;
   const chip = (b, id) => { const ar = areaOf(b, id), c = colorOf(b, ar); return `<span class="chip" style="background:${c};color:${inkOn(c)}">${esc(ar.name)}</span>`; };
-  const moveIcon = (q, a) => `<span class="mv" role="img" aria-label="${moveName(q, a)}">` + (a.t === 'reroll' ? bo(q.board, 'reroll') + ' nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? bo(q.board, 'extra') + ' aufheben' : 'aussetzen')
-    : (a.t === 'die' ? mini(dieOf(q.board, q.dice[a.k].c).color, q.dice[a.k].v) : mini(colorOf(q.board, areaOf(q.board, a.s.c)), a.s.v)) + '→' + chip(q.board, a.s.c)) + '</span>';
+  const moveIcon = (q, a) => `<span class="mv" role="img" aria-label="${moveName(q, a)}">` + (a.t === 'skip' ? 'auslassen' : a.t === 'roll' ? 'würfeln' : a.t === 'return' ? bo(q.board, 'return') + mini(dieOf(q.board, q.dice[a.k].c).color, q.dice[a.k].v) + ' zurück' : a.t === 'reroll' ? bo(q.board, 'reroll') + ' nachwürfeln' : a.t === 'pass' ? (q.phase === 'extra' ? bo(q.board, 'extra') + ' aufheben' : 'aussetzen')
+    : (a.t === 'die' ? mini(dieOf(q.board, q.dice[a.k].c).color, q.dice[a.k].v) : mini(colorOf(q.board, areaOf(q.board, a.s.c)), a.s.v)) + how(a) + '→' + chip(q.board, a.s.c)) + '</span>';
   const pcTag = '<b class="pct">PC</b>';
-  const bonusIcon = (b, x) => x.includes('|') ? x.split('|').map(y => bonusIcon(b, y)).join(' oder ') : bo(b, x) + (x.startsWith('free:') && x.split(':')[1] !== '*' ? chip(b, x.split(':')[1]) : ' ' + esc(bname(b, x)));
+  const bonusIcon = (b, x) => x.includes('|') ? x.split('|').map(y => bonusIcon(b, y)).join(' oder ') : bo(b, x) + (x.includes(':') && x.split(':')[1] !== '*' ? chip(b, x.split(':')[1]) : ' ' + esc(bname(b, x)));
   const points = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
   // Zahl im selben Feld, die beweisbar nie schlechter ist (siehe dominates in game.js)
   const surely = (q, a, A) => a.t === 'bonus' && A.t === 'bonus' && a.s.c === A.s.c && a.s.i === A.s.i && a.s.r === A.s.r && dominates(areaOf(q.board, a.s.c), q.players[q.cur].sheet[a.s.c], A.s.v, a.s.v);
@@ -396,12 +488,12 @@
   function debugText(w) {
     const q = w.g, b = q.board, plain = t => { const d = document.createElement('div'); d.innerHTML = t; return d.textContent; }, C = w.C;
     const dice = at => q.dice.filter(d => d.at === at).map(d => `${dieOf(b, d.c).name} ${d.v}`).join(', ') || '–';
-    const cells = (ar, st) => ar.type === 'grid' || ar.type === 'pyramid' ? st.map((r, y) => r.map((v, x) => { const n = (ar.cells || ar.rows)[y][x]; return n === null ? '·' : n === 'x' ? 'X' : v ? `[${n}]` : n; }).join(' ')).join(' / ') : ar.type === 'collect' ? ar.numbers.map((n, i) => `${n}:${st[i]}/${ar.need}`).join(' ') : st.join(' ') || 'leer';
+    const cells = (ar, st) => ['bridge', 'lanes', 'split'].includes(ar.type) ? st.map(L => L.join(' ') || 'leer').join(' / ') : ar.type === 'regions' ? st.map((r, y) => r.map((v, x) => (v ? `[${ar.map[y][x]}]` : ar.map[y][x])).join('')).join(' / ') : ar.type === 'skip' ? ar.numbers.map((n, i) => (st[i] ? `[${n}]` : n)).join(' ') : ar.type === 'grid' || ar.type === 'pyramid' ? st.map((r, y) => r.map((v, x) => { const n = (ar.cells || ar.rows)[y][x]; return n === null ? '·' : n === 'x' ? 'X' : v ? (ar.double && v < 2 ? `(${n})` : `[${n}]`) : n; }).join(' ')).join(' / ') : ar.type === 'collect' ? ar.numbers.map((n, i) => `${n}:${st[i]}/${ar.need}`).join(' ') : st.join(' ') || 'leer';
     const fixed = b.id === 'riff' || b.id.startsWith('repo-'), { board, ...state } = q;
     return [`Würfelameise-Stellung, App ${APP} (${STAND})`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}${q.solo ? '' : ', Gegner ' + LNAME[q.level || 'expert']}`,
       `Reihenfolge: ${q.players.map((_, k) => q.players[((q.first || 0) + k) % q.players.length].name).join(', ')}`,
       `Würfel frei: ${dice('pool')} | Ameise: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
-      ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Königinnen ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
+      ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Königinnen ${p.w}${p.b ? `, Rückholen ${p.b}` : ''}${p.j && p.j.length ? `, Zahlenjoker ${p.j.map(n => n || 'frei').join('/')}` : ''}${p.h ? `, ±1 ${p.h}` : ''}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
       w.a ? `\nMein Zug: ${plain(moveName(q, w.a))}\nComputer: ${plain(moveName(q, w.A))}` : '',
       C ? `Vergleich (${C.n} Partien): ich ${C.a.total.toFixed(1)}, Computer ${C.b.total.toFixed(1)}, Unterschied ${C.diff.toFixed(2)} ± ${(2 * C.se).toFixed(2)}\n` + b.areas.map(ar => `  ${ar.name}: ${C.a.areas[ar.id].toFixed(1)} / ${C.b.areas[ar.id].toFixed(1)}`).join('\n') : '',
       '\nDaten:', JSON.stringify({ app: APP, blatt: b.id, a: w.a, A: w.A, g: fixed ? state : q })].filter(Boolean).join('\n');
@@ -433,6 +525,8 @@
       if (w.A.t === 'reroll') T.push('<b>Nachwürfeln:</b> Der Computer erwartet von einem neuen Wurf mehr als von den jetzigen Würfeln.');
       if (w.A.t === 'pass' && q.phase === 'extra') T.push('<b>Aufheben:</b> Der Computer erwartet, dass der Extrawürfel später mehr bringt.');
       if (sure && plus.length) T.push(`<b>Bis zum Ende:</b> Der Vorsprung entsteht vor allem bei ${und(plus.map(part))}.${minus.length ? ` Dafür holt er weniger bei ${und(minus.map(part))}.` : ''}`);
+      // schränkt der empfohlene Zug die eigene Reihe stark ein, das offen sagen
+      if (w.A.s) { const ar = areaOf(b, w.A.s.c); if (ar.type === 'row' && !ar.choice && !ar.effects) { const st = q.players[q.cur].sheet[ar.id].concat(w.A.s.v), N = nextOf(ar, st); if (N.length && N.length <= (ar.sum ? 4 : 2)) T.push(`<b>Engpass:</b> Bei ${esc(ar.name)} ${N.length > 1 ? 'gehen' : 'geht'} danach erst mal nur noch ${N.join(' oder ')}. Nötig ist das nur einmal, auch ein Joker oder Bonusfeld hilft. Bis zum Ende werden im Schnitt trotzdem ${num(C.b.len[ar.id])} von ${ar.length} Feldern voll, nach deinem Zug ${num(C.a.len[ar.id])}.`); } }
       if (Math.abs(C.b.fields - C.a.fields) >= 0.3) T.push(`<b>Ketten:</b> Mit dem Zug des Computers werden bis zum Ende im Schnitt ${num(Math.abs(C.b.fields - C.a.fields))} Felder ${C.b.fields > C.a.fields ? 'mehr' : 'weniger'} gefüllt.`);
       const verdict = safe && !sure ? `Die ${w.A.s.v} ist hier <b>nie schlechter</b> als die ${w.a.s.v}. Im Schnitt macht es in dieser Lage aber nur wenig aus.` : sure ? `Der Zug des Computers bringt im Schnitt etwa <b>${num(C.diff)} Punkte mehr</b>.` : C.diff < -2 * C.se && C.diff <= -0.5 ? `Genauer nachgerechnet ist <b>dein Zug besser</b>, im Schnitt um etwa ${num(-C.diff)} Punkte.` : 'Genauer nachgerechnet sind beide Züge <b>etwa gleich gut</b>. Der Unterschied liegt im Bereich des Zufalls.';
       const fieldOf = a => a.s ? fieldName(b, a.s).slice(esc(areaOf(b, a.s.c).name).length + 2) : '';
@@ -455,8 +549,8 @@
   }
   function mine(a) {
     if (T) return T.done ? undefined : answer(a);
-    if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) { hint = ''; why = null; } act(a); next(); }
-  function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
+    if (tip && (a.t !== 'roll' || legal(g).some(x => x.t === 'return')) && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) { hint = ''; why = null; } act(a); next(); }
+  const choose = a => mine(a);
 
   const shown = () => { if (g) { draw(); DO.menu(); } else home(); }; // nach dem Umschalten: Menü im Spiel oder Startseite
   const DO = {
@@ -464,7 +558,7 @@
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
     rounds, copystate: copyState, why: explain, tutor() { Tutor.list(); },
-    roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
+    roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); }, skip() { mine({ t: 'skip' }); },
     tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } shown(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
     ton() { ton = !ton; save(TON, ton); WKSound.set(ton); shown(); if (ton) setTimeout(() => WKSound.play('bonus'), 150); },
     follow() { follow = !follow; save(FOLLOW, follow); view = follow && g ? g.cur : 0; shown(); },
@@ -494,15 +588,18 @@
     if (!human()) return;
     if (D.die) {
       const k = +D.die;
-      if (g.pending.length || !legal(g).some(a => a.t === 'die' && a.k === k)) return;
+      if (g.pending.length) return;
+      if (legal(g).some(a => a.t === 'return' && a.k === k)) return mine({ t: 'return', k });
+      if (!legal(g).some(a => a.t === 'die' && a.k === k)) return;
       sel = sel === k ? null : k; view = g.cur; WKSound.play('pick'); return draw();
     }
     if (D.c) {
-      const opts = hits().filter(s => s.c === D.c && s.i === +D.i && (D.r === undefined || s.r === +D.r));
+      const opts = moves().filter(({ s }) => s.c === D.c && s.i === +D.i && (D.r === undefined || s.r === +D.r));
       if (opts.length === 1) return choose(opts[0]);
       if (opts.length) {
         layer.opts = opts;
-        open(`<h2>Welche Zahl?</h2><div class="vals">${opts.map((s, i) => `<button class="die" data-val="${i}" aria-label="${s.v}">${face(colorOf(g.board, areaOf(g.board, s.c)), s.v)}</button>`).join('')}</div><button class="btn" data-do="close">Zurück</button>`);
+        const ar = areaOf(g.board, D.c), cap = a => [a.s.m ? (a.s.m === 'half' ? `½ = ${entered(ar, a.s)}, mit Bonus` : `×${ar.factor[a.s.i]} = ${entered(ar, a.s)}`) : '', a.j !== undefined ? 'mit Zahlenjoker' : '', a.h ? `mit ${a.h}× ±1` : ''].filter(Boolean).join('<br>');
+        open(`<h2>${opts.some(a => a.s.m) ? 'Wie eintragen?' : 'Welche Zahl?'}</h2><div class="vals">${opts.map((a, i) => `<div><button class="die" data-val="${i}" aria-label="${a.s.v} ${cap(a).replace('<br>', ' ')}">${face(colorOf(g.board, ar), a.s.v)}</button><small>${cap(a)}</small></div>`).join('')}</div><button class="btn" data-do="close">Zurück</button>`);
       }
     }
   });
