@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 16; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 17:14'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const APP = 17; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 17:23'; // Zeitpunkt der letzten Änderung, deutsche Zeit
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp', TON = 'wuerfelkrake-ton', FOLLOW = 'wuerfelkrake-folgen';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -253,7 +253,7 @@
       <div class="opp">${[0, 1, 2, 3].map(n => `<button data-opp="${n}" aria-pressed="${n === opp}">${n}</button>`).join('')}</div>
       <button class="btn pickb" data-do="sheets">Blatt: ${esc(b.name)} <span>ändern</span></button>
       <p>${best ? 'Dein Bestwert: ' + best : 'Noch kein Bestwert'}</p>
-      <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><div class="acts"><button class="btn" data-do="tutor">Tutor</button><button class="btn" data-do="rules">Regeln</button></div><p class="ver">Version ${APP}, Stand ${STAND} Uhr</p></div>`;
+      <button class="btn go" data-do="start" style="flex:none">Neue Partie</button><div class="sets">${[['tip', 'Zugtipp', tip], ['ton', 'Töne', ton], ['follow', 'Gegnerblätter', follow]].map(([d, n, on]) => `<button class="opt" role="switch" aria-checked="${on}" data-do="${d}"><span>${n}</span><i></i></button>`).join('')}</div><div class="acts"><button class="btn" data-do="tutor">Tutor</button><button class="btn" data-do="rules">Regeln</button></div><p class="ver">Version ${APP}, Stand ${STAND} Uhr</p></div>`;
     fit('start');
   }
   function open(html) { layer.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; layer.hidden = false; }
@@ -448,15 +448,16 @@
     if (tip && a.t !== 'roll' && legal(g).length > 1) hint = tell(a); else if (a.t === 'roll' && !g.picks) { hint = ''; why = null; } act(a); next(); }
   function choose(s) { mine(g.pending.length ? { t: 'bonus', s } : { t: 'die', k: sel, s }); }
 
+  const shown = () => { if (g) { draw(); DO.menu(); } else home(); }; // nach dem Umschalten: Menü im Spiel oder Startseite
   const DO = {
     start() { close(); clearTimeout(timer); g = newGame(opp, chosen(), Math.floor(Math.random() * (opp + 1))); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
     rounds, copystate: copyState, why: explain, tutor() { Tutor.list(); },
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
-    tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
-    ton() { ton = !ton; save(TON, ton); WKSound.set(ton); DO.menu(); if (ton) setTimeout(() => WKSound.play('bonus'), 150); },
-    follow() { follow = !follow; save(FOLLOW, follow); view = follow ? g.cur : 0; draw(); DO.menu(); },
+    tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } shown(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
+    ton() { ton = !ton; save(TON, ton); WKSound.set(ton); shown(); if (ton) setTimeout(() => WKSound.play('bonus'), 150); },
+    follow() { follow = !follow; save(FOLLOW, follow); view = follow && g ? g.cur : 0; shown(); },
     menu() {
       if (T) return open('<h2>Tutor</h2><button class="btn go" data-do="close">Weiter üben</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-t="list">Zur Übersicht</button>');
       const sw = (act, name, on, text) => `<button class="opt" role="switch" aria-checked="${on}" data-do="${act}"><span><b>${name}</b><small>${text}</small></span><i></i></button>`;
