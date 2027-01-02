@@ -108,4 +108,5 @@ t('Fehlerhafte Blätter werden gemeldet, nichts stürzt ab', () => {
   walk(JSON.parse(R), []); assert(bad > 300);
 });
 t('Blätter im Ordner blaetter/ sind gültig', () => { const D = __dirname + '/../blaetter/'; fs.readdirSync(D).filter(f => f.endsWith('.json') && f !== 'index.json').forEach(f => assert.deepEqual(W.check(JSON.parse(fs.readFileSync(D + f, 'utf8'))), [], f)); });
+t('Versionsnummer in app.js und sw.js gleich', () => { const R = f => fs.readFileSync(__dirname + '/../' + f, 'utf8'); assert.equal(R('app.js').match(/const APP = (\d+)/)[1], R('sw.js').match(/wuerfelkrake-(\d+)'/)[1]); });
 console.log(n, 'Tests bestanden');

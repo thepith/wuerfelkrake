@@ -1,7 +1,8 @@
 /* Würfelkrake – Oberfläche */
 (function () {
   'use strict';
-  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf } = WK;
+  const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
+  const APP = 11; // gleiche Nummer wie VERSION in sw.js
   const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
@@ -186,6 +187,16 @@
       ${b.areas.map(ar => { const c = colorOf(b, ar); return `<div class="area ${ar.half ? '' : 'wide'} t-${ar.type}" style="--c:${c};--i:${inkOn(c)}"><h2>${esc(ar.name)} <i>${info(b, ar)}</i> <b>${o.areas[ar.id]}</b></h2>${draws[ar.type](ar, p.sheet[ar.id])}</div>`; }).join('')}
     </section>`;
   }
+  /* Spieler in Zugreihenfolge: done = Zug dieser Runde vorbei, now = am Zug; nach dem letzten endet die Runde */
+  function seats() {
+    const n = g.players.length, f = g.first || 0, pos = i => (i - f + n) % n, over = g.phase === 'over';
+    return g.players.map((_, k) => (f + k) % n).map(i => ({ p: g.players[i], i, st: n === 1 ? '' : over || (g.phase !== 'gift' && pos(i) < pos(g.active)) ? 'done' : g.phase !== 'gift' && i === g.active ? 'now' : '' }));
+  }
+  function rounds() {
+    const b = g.board, n = g.players.length;
+    open(`<h2>Rundenboni</h2><p>Zu Beginn jeder Runde bekommen alle den gleichen Bonus.</p><table class="rb">${Array.from({ length: g.rounds }, (_, r) => { const G = giftsFor(b, n, r); return `<tr class="${r === g.round && g.phase !== 'over' ? 'cur' : ''}"><td>Runde ${r + 1}</td><td>${G.length ? G.map(x => bo(b, x) + ' ' + esc(bname(b, x))).join('<br>') : 'kein Bonus'}</td></tr>`; }).join('')}</table>
+      ${n > 1 ? `<p class="fine">Oben stehen die Spieler in Zugreihenfolge. ▶ ist am Zug, ✓ war in dieser Runde schon dran. Nach ${esc(seats()[n - 1].p.name === 'Du' ? 'dir' : seats()[n - 1].p.name)} endet die Runde.</p>` : ''}<button class="btn go" data-do="close">Alles klar</button>`);
+  }
   function draw() {
     if (!g) return home();
     document.body.dataset.p = view; // Farbe der Person, deren Blatt zu sehen ist
@@ -193,8 +204,8 @@
     const pos = [[5, 26], [64, 44], [123, 26]];
     const tray = g.dice.map((d, k) => k).filter(k => g.dice[k].at === 'tray');
     const st = app.scrollTop;
-    app.innerHTML = `<header class="top">${g.players.map((p, i) => `<button class="who p${i} ${i === view ? 'view' : ''} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}"><span>${p.name}</span><b>${score(g.board, p).total}</b></button>`).join('')}
-      <div class="who"><span>Runde</span><b>${Math.min(g.round + 1, g.rounds)}/${g.rounds}</b></div><button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
+    app.innerHTML = `<header class="top">${seats().map(({ p, i, st }) => `<button class="who p${i} ${i === view ? 'view' : ''} ${st} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}" aria-label="${esc(p.name)}, ${score(g.board, p).total} Punkte${{ done: ', Zug in dieser Runde fertig', now: ', am Zug' }[st] || ''}"><span>${{ done: '✓ ', now: '▶ ' }[st] || ''}${esc(p.name)}</span><b>${score(g.board, p).total}</b></button>`).join('')}<button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
+      <button class="rounds" data-do="rounds" aria-label="Runde ${Math.min(g.round + 1, g.rounds)} von ${g.rounds}, Rundenboni erklären">${Array.from({ length: g.rounds }, (_, r) => `<span class="${g.phase === 'over' || r < g.round ? 'past' : r === g.round ? 'cur' : ''}"><em>${r === g.round && g.phase !== 'over' ? 'Runde ' : ''}${r + 1}</em>${bo(g.board, giftsFor(g.board, g.players.length, r)) || '<small>–</small>'}</span>`).join('')}</button>
       <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
@@ -324,13 +335,33 @@
   }
   const num = (x, sign) => { const r = Math.round(x * 10) / 10; return (sign && r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ','); };
   const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
+  /* Stellung als Text zum Einfügen in einen Chat: lesbarer Teil und genauer Spielstand (test/debug.js liest ihn ein) */
+  function debugText(w) {
+    const q = w.g, b = q.board, plain = t => { const d = document.createElement('div'); d.innerHTML = t; return d.textContent; }, C = w.C;
+    const dice = at => q.dice.filter(d => d.at === at).map(d => `${dieOf(b, d.c).name} ${d.v}`).join(', ') || '–';
+    const cells = (ar, st) => ar.type === 'grid' || ar.type === 'pyramid' ? st.map((r, y) => r.map((v, x) => { const n = (ar.cells || ar.rows)[y][x]; return n === null ? '·' : n === 'x' ? 'X' : v ? `[${n}]` : n; }).join(' ')).join(' / ') : ar.type === 'collect' ? ar.numbers.map((n, i) => `${n}:${st[i]}/${ar.need}`).join(' ') : st.join(' ') || 'leer';
+    const fixed = b.id === 'riff' || b.id.startsWith('repo-'), { board, ...state } = q;
+    return [`Würfelkrake-Stellung, App ${APP}`, `Blatt: ${b.name} (${b.id}), Runde ${q.round + 1}/${q.rounds}, Phase ${q.phase}, Wahl ${q.picks + 1}, am Zug: ${q.players[q.active].name}`,
+      `Reihenfolge: ${q.players.map((_, k) => q.players[((q.first || 0) + k) % q.players.length].name).join(', ')}`,
+      `Würfel frei: ${dice('pool')} | Krake: ${dice('arm')} | Tablett: ${dice('tray')}${q.dice.some(d => d.at === 'away') ? ' | Rest: ' + dice('away') : ''}`, q.pending.length ? `Offener Bonus: ${q.pending.map(x => bname(b, x)).join(', ')}` : '',
+      ...q.players.map(p => `\n${p.name}: ${score(b, p).total} Punkte, Nachwürfeln ${p.r}, Extrawürfel ${p.x}, Schätze ${p.s}, Seesterne ${p.w}\n` + b.areas.map(ar => `  ${ar.name}: ${cells(ar, p.sheet[ar.id])}`).join('\n')),
+      `\nMein Zug: ${plain(moveName(q, w.a))}`, `Computer: ${plain(moveName(q, w.A))}`,
+      C ? `Vergleich (${C.n} Partien): ich ${C.a.total.toFixed(1)}, Computer ${C.b.total.toFixed(1)}, Unterschied ${C.diff.toFixed(2)} ± ${(2 * C.se).toFixed(2)}\n` + b.areas.map(ar => `  ${ar.name}: ${C.a.areas[ar.id].toFixed(1)} / ${C.b.areas[ar.id].toFixed(1)}`).join('\n') : '',
+      '\nDaten:', JSON.stringify({ app: APP, blatt: b.id, a: w.a, A: w.A, g: fixed ? state : q })].filter(Boolean).join('\n');
+  }
+  async function copyState() {
+    if (!why) return;
+    const text = debugText(why), btn = layer.querySelector('[data-do="copystate"]'), box = layer.querySelector('#state');
+    try { await navigator.clipboard.writeText(text); if (btn) btn.textContent = '✓ Kopiert'; }
+    catch (e) { if (box) { box.hidden = false; box.value = text; box.focus(); box.select(); } if (btn) btn.textContent = 'Text unten markieren und kopieren'; }
+  }
   function explain() {
     if (!why) return;
     const w = why, q = w.g, b = q.board;
     open('<div data-why><h2>Warum dieser Zug?</h2><p>Ich spiele beide Züge bis zum Ende durch …</p></div>');
     setTimeout(() => {
       if (why !== w || !layer.querySelector('[data-why]')) return;
-      const C = compare(q, w.a, w.A, 600, 1200), M = effect(q, w.a), P = effect(q, w.A), sure = C.diff > 2 * C.se && C.diff >= 0.5;
+      const C = compare(q, w.a, w.A, 600, 1200), M = (w.C = C, effect(q, w.a)), P = effect(q, w.A), sure = C.diff > 2 * C.se && C.diff >= 0.5;
       const rows = [...b.areas.map(ar => [esc(ar.name), C.a.areas[ar.id], C.b.areas[ar.id]]), ['Schätze', C.a.treasure, C.b.treasure], ['Seesterne', C.a.weakest, C.b.weakest]].filter(r => r[1] || r[2]);
       const byDiff = rows.map(r => [r[0], r[2] - r[1]]).filter(r => Math.abs(r[1]) >= 0.5).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
       const plus = byDiff.filter(r => r[1] > 0).slice(0, 3), minus = byDiff.filter(r => r[1] < 0).slice(0, 2), part = r => `${r[0]} (${num(r[1], true)})`;
@@ -352,6 +383,7 @@
         <h3>Punkte am Ende, im Schnitt</h3><table class="cmp"><tr><th></th><th>Du</th><th>PC</th><th>Diff.</th></tr>${[...rows, ['Summe', C.a.total, C.b.total]].map(r => `<tr><td>${r[0]}</td><td>${num(r[1])}</td><td>${num(r[2])}</td><td class="${r[2] - r[1] >= 0.5 ? 'up' : r[2] - r[1] <= -0.5 ? 'down' : ''}">${num(r[2] - r[1], true)}</td></tr>`).join('')}</table>
         <h3>Blatt vor dem Zug</h3><div class="prev">${sheet(q.players[q.cur], b, [], marks)}</div>
         <p class="fine">Geschätzt aus ${C.n} durchgespielten Partien je Zug, beide mit denselben Würfelfolgen. Das Ergebnis ist ein Richtwert und kann vom ersten Tipp etwas abweichen.</p>
+        <button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="8" readonly hidden aria-label="Stellung als Text"></textarea>
         <button class="btn go" data-do="close">Schließen</button></div>`);
     }, 50);
   }
@@ -370,7 +402,7 @@
     start() { close(); clearTimeout(timer); g = newGame(opp, chosen(), Math.floor(Math.random() * (opp + 1))); view = 0; sel = null; hint = ''; why = null; note = ''; taken = { turn: '', L: [] }; aim = null; save(KEY, g); next(); },
     home() { close(); clearTimeout(timer); aim = null; if (g && g.phase === 'over') { g = null; save(KEY, null); } sel = null; if (g) next(); else home(); },
     quit() { g = null; hint = ''; why = null; save(KEY, null); DO.home(); },
-    why: explain, tutor() { Tutor.list(); },
+    rounds, copystate: copyState, why: explain, tutor() { Tutor.list(); },
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
     tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
     menu() {

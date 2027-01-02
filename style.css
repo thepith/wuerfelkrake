@@ -136,7 +136,12 @@ body:not([data-p="0"]) .sheet{box-shadow:0 0 0 3px var(--own);border-radius:16px
 .t-row .mk,.t-pairs .mk{left:1px;top:1px;font-size:9px;line-height:11px;padding:0 3px}
 /* Tutor */
 .les{display:block;text-align:left;width:100%}.les:disabled{opacity:.5;cursor:default}.les b{display:block}.bar{display:block;height:8px;border-radius:4px;background:#ffffff26;margin:8px 0 4px;overflow:hidden}.bar u{display:block;height:100%;background:var(--sun)}
-@media(max-height:700px){#app{gap:4px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.who{min-height:36px;font-size:11px}.sea{padding:5px 8px 2px}.pool,.slot,.pool .die{height:42px}.pool .die,.slot{width:42px}.low{margin-top:0}
+/* Reihenfolge und Rundenboni */
+.who.done:not(.view){opacity:.55}.who.now span{font-weight:800}
+.rounds{flex:none;display:flex;gap:4px;height:24px;width:100%}.rounds>span{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;border-radius:8px;background:var(--deep);font-size:12px;white-space:nowrap}.rounds em{font-style:normal;opacity:.85}.rounds .cur{flex:1.9;background:var(--foam);color:var(--ink);font-weight:800}.rounds .cur em{opacity:1}.rounds .past{opacity:.45}
+.rb td{vertical-align:top;text-align:left;line-height:1.5}.rb td:first-child{width:82px}.rb tr:last-child{font-weight:400;font-size:14px}.rb tr.cur td{background:var(--foam);color:var(--ink)}
+@media(max-height:830px){#app{gap:4px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}.who{min-height:36px;font-size:11px}.rounds{height:21px}.sea{padding:5px 8px 2px}.pool,.slot,.pool .die{height:42px}.pool .die,.slot{width:42px}.low{margin-top:0}
 .say{min-height:0;height:36px;font-size:14px;line-height:17px}.scale{line-height:13px;margin-bottom:1px;font-size:11px}.acts{min-height:40px}.btn{min-height:40px}.cell{height:27px}.shell{height:42px;gap:0}.hint{font-size:13px;padding:2px 8px;min-height:36px}.sheet{gap:4px}.area{padding:2px 6px 4px}.area h2{margin:0 0 1px;font-size:12px}.under{height:15px;margin-top:1px}.bo{width:15px;height:15px}.stock{font-size:13px;line-height:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .say.t{height:auto;min-height:36px}
+@media(max-height:695px){#app{gap:3px}.who{min-height:32px;padding:1px 6px}.who b{font-size:16px;line-height:1.15}.rounds{height:19px}.say{height:34px}.acts,.btn{min-height:38px}.cell{height:25px}.shell{height:39px}.sheet{gap:3px}.under{height:14px}}

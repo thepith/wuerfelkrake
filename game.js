@@ -540,6 +540,6 @@
   }
   const decide = (g, n, ms) => { const L = legal(g); return L.length === 1 ? L[0] : analyse(g, n || 60, ms)[0].a; };
 
-  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, newSheet };
+  root.WK = { FORMAT, RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, giftsFor, score, areaOf, newSheet };
   if (typeof module !== 'undefined') module.exports = root.WK;
 })(typeof window !== 'undefined' ? window : globalThis);
