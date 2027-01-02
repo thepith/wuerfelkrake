@@ -1,4 +1,6 @@
 # Würfelameise
+
+**▶ Spielen: https://thepith.github.io/wuerfelkrake/**
 Eigenständiges Würfelspiel mit Ameise: allein oder gegen 1–3 Computergegner. Würfel wählen, Felder ankreuzen, Kombos auslösen. Offline spielbar als Web-App.
 
 Eigene Spielblätter lassen sich in der App bauen und als JSON speichern und laden. Der Aufbau steht in [docs/blatt-format.md](docs/blatt-format.md), ein Beispiel in [blaetter/brandung.json](blaetter/brandung.json). Jede JSON-Datei im Ordner `blaetter/` erscheint nach dem Push automatisch in der App.
