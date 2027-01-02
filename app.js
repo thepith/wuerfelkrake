@@ -2,16 +2,16 @@
 (function () {
   'use strict';
   const { RIFF, check, list, newGame, migrate, legal, apply, decide, dominates, analyse, effect, compare, score, areaOf, giftsFor } = WK;
-  const APP = 15; // gleiche Nummer wie VERSION in sw.js
-  const STAND = '02.01.2027, 17:09'; // Zeitpunkt der letzten Änderung, deutsche Zeit
-  const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp';
+  const APP = 16; // gleiche Nummer wie VERSION in sw.js
+  const STAND = '02.01.2027, 17:14'; // Zeitpunkt der letzten Änderung, deutsche Zeit
+  const KEY = 'wuerfelkrake-spiel', BEST = 'wuerfelkrake-best', OPP = 'wuerfelkrake-gegner', SHEETS = 'wuerfelkrake-blaetter', USE = 'wuerfelkrake-blatt', TIP = 'wuerfelkrake-tipp', TON = 'wuerfelkrake-ton', FOLLOW = 'wuerfelkrake-folgen';
   const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher spielbar */ } };
 
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
-  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), hint = '', why = null, T = null, sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
+  let g = migrate(load(KEY, null)), opp = load(OPP, 1), tip = load(TIP, false), ton = load(TON, false), follow = load(FOLLOW, false), hint = '', why = null, T = null, sel = null, view = 0, note = '', spin = false, fresh = null, timer = 0;
   let taken = { turn: '', L: [] }, aim = null; // wer hat welchen Würfel vom Tablett genommen; aim = Würfel, den ein Gegner gerade nimmt
   const own = () => { const o = load(SHEETS, {}); return Object.values(o).filter(b => !check(b).length); };
   /* Blätter aus dem Ordner blaetter/ des Repos; zuletzt geladener Stand bleibt offline verfügbar */
@@ -240,7 +240,7 @@
     const st = app.scrollTop;
     app.innerHTML = `<header class="top">${seats().map(({ p, i, st }) => `<button class="who p${i} ${i === view ? 'view' : ''} ${st} ${i === g.cur && g.phase !== 'over' ? 'turn' : ''}" data-view="${i}" aria-label="${esc(p.name)}, ${score(g.board, p).total} Punkte${{ done: ', Zug in dieser Runde fertig', now: ', am Zug' }[st] || ''}"><span>${{ done: '✓ ', now: '▶ ' }[st] || ''}${esc(p.name)}</span><b>${score(g.board, p).total}</b></button>`).join('')}<button class="menu" data-do="menu" aria-label="Menü">☰</button></header>
       <button class="rounds" data-do="rounds" aria-label="Runde ${Math.min(g.round + 1, g.rounds)} von ${g.rounds}, Rundenboni erklären">${Array.from({ length: g.rounds }, (_, r) => `<span class="${g.phase === 'over' || r < g.round ? 'past' : r === g.round ? 'cur' : ''}"><em>${r === g.round && g.phase !== 'over' ? 'Runde ' : ''}${r + 1}</em>${bo(g.board, giftsFor(g.board, g.players.length, r)) || '<small>–</small>'}</span>`).join('')}</button>
-      <section class="sea"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
+      <section class="sea ${g.phase === 'over' ? '' : 'q' + g.cur}"><div class="pool">${g.dice.map((d, k) => `<div class="slot">${d.at === 'pool' || d.at === 'away' ? dieBtn(k, d.at === 'away' && g.phase !== 'extra' ? 'no' : '') : ''}</div>`).join('')}</div>
       <div class="low"><div class="kr">${krakeSmall}${arms.map((e, i) => `<div class="arm" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${dieBtn(e.k)}</div>`).join('')}</div>
       <div class="tray ${tray.length < 5 && g.phase !== 'pick' ? 'big' : ''}"><small>${g.inPassive && g.players.length > 1 && g.cur !== g.active ? `<b>${g.players[g.cur].name === 'Du' ? 'Du wählst' : g.players[g.cur].name + ' wählt'}</b>` : 'Tablett'}</small><div>${tray.map(k => dieBtn(k)).join('')}</div></div></div></section>
       <div class="say ${T ? 't' : ''}" aria-live="polite">${say()}</div>${tip || T ? `<button class="hint ${hint ? '' : 'none'}" ${why ? 'data-do="why"' : 'disabled'}>${hint}</button>` : ''}<div class="acts">${acts()}</div>${sheet(g.players[view], g.board, hits(), view === 0 && T && T.done && why ? [[why.a.s, 'me', 'Du'], [why.A.s, 'pc', 'PC']].filter(m => m[0]) : view === 0 && tip && why && why.A.s ? [[why.A.s, 'pc', 'PC']] : null)}`;
@@ -305,7 +305,7 @@
 
   /* ---------- Ablauf ---------- */
   function act(a) {
-    const who = g.cur, before = g.phase;
+    const who = g.cur, before = g.phase, vol = g.players[who].ai ? 0.25 : 0.6, gain = a.s && effect(g, a).bonus.length;
     if (a.s) fresh = { p: who, s: a.s };
     apply(g, a);
     sel = null; spin = a.t === 'roll' || a.t === 'reroll' || (g.solo && g.phase === 'passive' && before !== 'passive');
@@ -315,6 +315,10 @@
       if (!b[k] || t > b[k]) { g.record = !!b[k]; b[k] = t; save(BEST, b); }
     }
     save(KEY, g);
+    WKSound.play(a.t === 'roll' || a.t === 'reroll' ? 'roll' : a.s ? 'mark' : 'pick', vol);
+    if (gain) WKSound.play('bonus', vol);
+    if (g.phase === 'over') { const P = g.players.map(p => score(g.board, p).total); WKSound.play(g.solo || P[0] === Math.max(...P) ? 'win' : 'end'); }
+    else if (g.players[who].ai && !g.players[g.cur].ai) WKSound.play('turn');
     if (human()) view = g.cur;
   }
   const later = (f, ms) => { timer = setTimeout(() => (layer.querySelector('[data-why]') ? later(f, 300) : f()), ms); };
@@ -328,15 +332,15 @@
       const nm = `<i class="pn p${g.cur}">${esc(p.name)}</i> `;
       note = a.t === 'roll' ? nm + 'würfelt' : a.t === 'reroll' ? nm + bo(g.board, 'reroll') + ' würfelt nach' : a.t === 'pass' ? nm + 'ist fertig' :
         (a.t === 'bonus' ? nm + 'Bonus ' : g.phase === 'extra' ? nm + bo(g.board, 'extra') : nm) + moveIcon(g, a);
-      view = g.cur;
+      if (follow) view = g.cur; // sonst bleibt das gerade gezeigte Blatt stehen
       const go = () => {
         aim = null;
         if (d && g.phase === 'passive') { if (taken.turn !== turnId()) taken = { turn: turnId(), L: [] }; taken.L.push({ p: g.cur, k: a.k, v: d.v, h: dieOf(g.board, d.c).color }); }
         act(a); after();
       };
       // Wahl vom Tablett oder als Extrawürfel erst am Würfel zeigen, dann eintragen
-      if (d && g.phase !== 'pick') { aim = a.k; draw(); timer = setTimeout(go, 1100); } else go();
-      function after() { if (human() && a.s) { view = fresh.p; draw(); timer = setTimeout(() => { view = g.cur; note = ''; next(); }, 900); return; }
+      if (d && g.phase !== 'pick') { aim = a.k; WKSound.play('pick', 0.25); draw(); timer = setTimeout(go, 1100); } else go();
+      function after() { if (human() && a.s) { if (follow) view = fresh.p; draw(); timer = setTimeout(() => { view = g.cur; note = ''; next(); }, 900); return; }
       next(); }
     }, opening() ? 1600 : g.phase === 'roll' ? 600 : g.phase === 'passive' ? 300 : g.phase === 'extra' ? 500 : 950);
   }
@@ -434,7 +438,7 @@
     }, 50);
   }
   function answer(a) {
-    T.done = Tutor.judge(T, a); sel = null; view = 0;
+    T.done = Tutor.judge(T, a); sel = null; view = 0; WKSound.play(T.done.good ? 'bonus' : 'end');
     why = T.done.same ? null : { g: JSON.parse(JSON.stringify(g)), a, A: T.top };
     hint = why ? `<span>${pcTag} ${moveIcon(g, T.top)} <u>Warum?</u></span>` : `<span>${T.L.rule}</span>`;
     draw(); app.scrollTop = 0;
@@ -451,12 +455,19 @@
     rounds, copystate: copyState, why: explain, tutor() { Tutor.list(); },
     roll() { mine({ t: 'roll' }); }, reroll() { mine({ t: 'reroll' }); }, pass() { mine({ t: 'pass' }); },
     tip() { tip = !tip; save(TIP, tip); if (!tip) { hint = ''; why = null; } draw(); DO.menu(); }, sheets() { Editor.list(); syncRepo().then(() => { if (app.querySelector('[data-list]') && layer.hidden) Editor.list(true); }); },
+    ton() { ton = !ton; save(TON, ton); WKSound.set(ton); DO.menu(); if (ton) setTimeout(() => WKSound.play('bonus'), 150); },
+    follow() { follow = !follow; save(FOLLOW, follow); view = follow ? g.cur : 0; draw(); DO.menu(); },
     menu() {
       if (T) return open('<h2>Tutor</h2><button class="btn go" data-do="close">Weiter üben</button><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-t="list">Zur Übersicht</button>');
-      open('<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="tip">Zugtipp: ' + (tip ? 'an' : 'aus') + '</button><p class="fine">Zeigt nach deiner Wahl, was der Computer genommen hätte.</p><button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-do="ask">Partie abbrechen</button>'); },
+      const sw = (act, name, on, text) => `<button class="opt" role="switch" aria-checked="${on}" data-do="${act}"><span><b>${name}</b><small>${text}</small></span><i></i></button>`;
+      open(`<h2>Pause</h2><button class="btn go" data-do="close">Weiterspielen</button>
+        ${sw('tip', 'Zugtipp', tip, 'zeigt nach deiner Wahl den Zug des Computers')}${sw('ton', 'Töne', ton, 'Würfel, Kreuze, Boni und dein Zug')}${g.solo ? '' : sw('follow', 'Gegnerblätter zeigen', follow, 'wechselt zum Blatt, das gerade dran ist')}
+        <button class="btn" data-do="rules">Regeln</button><button class="btn" data-do="copystate">Stellung als Text kopieren</button><textarea id="state" rows="6" readonly hidden aria-label="Stellung als Text"></textarea><button class="btn" data-do="ask">Partie abbrechen</button>`); },
     ask() { open('<h2>Partie abbrechen?</h2><p>Der Spielstand dieser Partie geht verloren. Bestwerte bleiben erhalten.</p><button class="btn go" data-do="close">Weiterspielen</button><button class="btn" data-do="quit">Abbrechen</button>'); },
     rules, close, result
   };
+  WKSound.set(ton);
+  for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, WKSound.unlock, { capture: true, passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (e.target === layer) return close();
@@ -472,7 +483,7 @@
     if (D.die) {
       const k = +D.die;
       if (g.pending.length || !legal(g).some(a => a.t === 'die' && a.k === k)) return;
-      sel = sel === k ? null : k; view = g.cur; return draw();
+      sel = sel === k ? null : k; view = g.cur; WKSound.play('pick'); return draw();
     }
     if (D.c) {
       const opts = hits().filter(s => s.c === D.c && s.i === +D.i && (D.r === undefined || s.r === +D.r));
